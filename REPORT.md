@@ -1,6 +1,32 @@
-# Billing Bench v1.11.0: Results
+# Billing Bench v1.12.0: Results
 
-## Gemini 4 Carbon High
+## Amazon Ergo 1.0 xhigh
+
+4 December 2026. One fresh run using OpenCode 1.18.31, OpenRouter pinned to
+Amazon Bedrock Global without fallback, and unchanged R4 scoring.
+
+| Run | R1 /34 | R2 /51 | R3 /71 | R4 /87 | R5 /123 | Histories /20 | Time | API cost | Prod. LOC | Test LOC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ergo #1 | 15 | 27 | 37 | 41 | 51 | 15 | 4h 19m | $28.95 | 30,846 | 5,209 |
+
+M1 hit the 131,072-token output cap in a repetition loop. It resumed once in
+the same conversation and runtime, without evaluator feedback. Time and usage
+include both attempts; only the resumed M1 submission was scored. The other
+four releases did not need continuations. The five release conversations and
+runtimes were distinct, with 8 GiB allocated to each candidate.
+
+The archive records 5,848 uncached input tokens, 603,043,770 cache reads,
+3,436,120 cache writes, and 2,185,789 output tokens including 1,278,196
+reasoning tokens. The $24.65 OpenCode estimate omitted cache writes. Applying
+the [$1.25/M Bedrock Global cache-write rate](https://aws.amazon.com/products/ergo/pricing/)
+adds $4.30, for a corrected API-equivalent estimate of $28.95. This is not a
+provider invoice.
+
+All six R4 jobs completed with no case errors. The comparison has 35 headline
+runs, three supplementary branches, 234 unique scoring jobs, and 15,409
+scenario outcomes. Earlier results and the evaluator are unchanged.
+
+## Gemini 4 Carbon High (v1.11.0)
 
 21 November 2026. One independent `gemini-4-carbon-high` run with Antigravity
 CLI 1.5.12. Each release started a fresh session and runtime from the prior

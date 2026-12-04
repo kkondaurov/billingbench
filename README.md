@@ -12,11 +12,13 @@ Terra xhigh adds three strict one-turn runs and three completion-assisted follow
 from those same starts. These are separate protocol cohorts, not six independent
 samples. Three independent Terra max runs form a separate zero-nudge cohort.
 Three independent runs each of GPT-6.2 Sol xhigh and GPT-6.2 Astra low form two
-separate cohorts. One Gemini 4 Neon xhigh and one Gemini 4 Carbon high run bring the total to 34
-headline rows, plus three earlier M1-only-assisted supplementary branches.
+separate cohorts. One run each of Gemini 4 Neon xhigh, Gemini 4 Carbon high, and
+Amazon Ergo 1.0 xhigh brings the total to 35 headline rows, plus three earlier
+M1-only-assisted supplementary branches.
 Each release starts a fresh conversation. OpenAI models use Codex CLI; Opus
 uses Claude Code; DeepSeek uses OpenCode 1.18.31 with Reka on OpenRouter;
-Neon and Carbon use Antigravity CLI 1.5.12.
+Neon and Carbon use Antigravity CLI 1.5.12; Ergo uses OpenCode 1.18.31
+through OpenRouter pinned to Bedrock Global.
 
 ## Results
 
@@ -32,6 +34,7 @@ Neon and Carbon use Antigravity CLI 1.5.12.
 | Claude Opus 5.5 xhigh | 2 | 106.0 | 19.5 | 3h 34m | $79.88 | 21,610 | 7,756 |
 | GPT-6.1 Terra xhigh, completion-assisted | 3 paired | 107.7 | 18.3 | 3h 29m | $45.00 | 20,415 | 12,622 |
 | GPT-6 Sol xhigh | 3 | 79.0 | 18.0 | 5h 21m | $46.12 | 14,282 | 7,137 |
+| Amazon Ergo 1.0 xhigh | 1 | 51 | 15 | 4h 19m | $28.95 | 30,846 | 5,209 |
 | DeepSeek V4.1 Flash high | 3 | 40.0 | 7.7 | 3h 54m | $17.52 | 21,033 | 4,745 |
 | GPT-6 Luna xhigh | 3 | 40.0 | 5.7 | 7h 12m | $3.08 | 16,880 | 4,038 |
 | GPT-6.1 Terra xhigh, strict one-turn | 3 | 1.0 | 0.0 | 0h 09m | $0.88 | 2,666 | 1,094 |
@@ -99,14 +102,18 @@ common comparison rates are identical across max and xhigh; resumed cumulative c
 and reasoning is already included in output. These are archived-request API
 equivalents, not subscription bills; unrecorded interrupted usage may be missing.
 
-## Publication v1.11.0
+Ergo resumed M1 once in the same session after hitting the output cap.
+Time and cost include both M1 attempts; the estimate includes Bedrock cache writes.
+
+## Publication v1.12.0
 
 - [Full report, per-run metrics and limitations](REPORT.md)
 - [Benchmark definition and commands](benchmark/v1/README.md)
 - [Candidate packets](benchmark/v1/candidate/0.5/manifest.json)
 - [Evaluator audit and controls](benchmark/v1/AUDIT_R4.md)
 - [Machine-readable results, tokens, hashes and per-case outcomes](site/results.json)
-- [Release and final application sources](https://github.com/kkondaurov/billingbench/releases/tag/v1.11.0)
+- [Release and final application sources](https://github.com/kkondaurov/billingbench/releases/tag/v1.12.0)
+- [Previous Carbon report](https://kkondaurov.github.io/billingbench/archive/v1.11.0/)
 - [Previous Neon report](https://kkondaurov.github.io/billingbench/archive/v1.10.0/)
 - [Previous Astra 6.2 report](https://kkondaurov.github.io/billingbench/archive/v1.9.0/)
 - [Previous Sol 6.2 report](https://kkondaurov.github.io/billingbench/archive/v1.8.0/)
@@ -145,11 +152,11 @@ Harness, runtime and requested reasoning differences are not controlled away.
 
 Terra xhigh adds 60 unique scoring jobs, including each before/after submission and
 all three sets of histories; max adds 18 jobs. Sol 6.2 and Astra 6.2 each add 18
-jobs; Neon and Carbon add six each. There are 228 jobs and 15,023 outcomes overall. Reused R1
+jobs; Neon, Carbon and Ergo add six each. There are 234 jobs and 15,409 outcomes overall. Reused R1
 receipts are counted once. All Terra jobs have complete case inventories and
 zero case errors; the 13 earlier DeepSeek contract errors remain unchanged.
-The R4 evaluator, previous 33 headline rows, three supplementary branches and
-222 receipts were not changed or
+The R4 evaluator, previous 34 headline rows, three supplementary branches and
+228 receipts were not changed or
 rerun. All original, intermediate and assisted artifacts are retained separately.
 
 ## Verify

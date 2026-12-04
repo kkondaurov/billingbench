@@ -1,5 +1,5 @@
 {
-  "version": "1.11.0",
+  "version": "1.12.0",
   "evaluator": "R4",
   "jobs": [
     {
@@ -7111,6 +7111,184 @@
       "uncontested_counts": {
         "passed": 19,
         "failed": 1
+      },
+      "repeatability": {},
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "ergo-xhigh-01",
+      "kind": "api",
+      "milestone": 1,
+      "summary_sha256": "e500a74959e539c234f2f71222b0956815cc707ce0b2d8b79cc2a0ec2ecc06c1",
+      "counts": {
+        "failed": 19,
+        "passed": 15
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "failed": 19,
+        "passed": 15
+      },
+      "repeatability": {},
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "ergo-xhigh-01",
+      "kind": "api",
+      "milestone": 2,
+      "summary_sha256": "80c390592db77e010077a51929e084c9ed451d793520b01d72a8887ade76fd84",
+      "counts": {
+        "failed": 24,
+        "passed": 27
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "failed": 24,
+        "passed": 27
+      },
+      "repeatability": {},
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "ergo-xhigh-01",
+      "kind": "api",
+      "milestone": 3,
+      "summary_sha256": "d9af7f4e55bcc955adb522a5082d00c6b4698ce3100ca70fb38d86b5e89a8665",
+      "counts": {
+        "failed": 34,
+        "passed": 37
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "failed": 34,
+        "passed": 37
+      },
+      "repeatability": {},
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "ergo-xhigh-01",
+      "kind": "api",
+      "milestone": 4,
+      "summary_sha256": "04bb1d8ebbe925fc666cd6d96d24f46dac3a31540899ed0bcfe03a655faad3e9",
+      "counts": {
+        "failed": 46,
+        "passed": 41
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "failed": 45,
+        "passed": 41
+      },
+      "repeatability": {
+        "interaction-two-successors-original-rebill-termination": [
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed"
+        ]
+      },
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "ergo-xhigh-01",
+      "kind": "api",
+      "milestone": 5,
+      "summary_sha256": "209dc3b9d01361b804e52f06c6d6dbe70d9d3581f7fd32c42932d85dc9c6c7d4",
+      "counts": {
+        "failed": 72,
+        "passed": 51
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "failed": 70,
+        "passed": 51
+      },
+      "repeatability": {
+        "interaction-two-successors-original-rebill-termination": [
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed"
+        ],
+        "v02-debtor-boundary-self": [
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed"
+        ],
+        "v02-debtor-boundary-parent": [
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed"
+        ],
+        "v02-correction-refund-restoration": [
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed",
+          "failed"
+        ]
+      },
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "ergo-xhigh-01",
+      "kind": "retained",
+      "milestone": 5,
+      "summary_sha256": "8fe363adfbef8e66f6b7b5b1fb4772ef57cc7eb417befdc22c655cc9bc14b36f",
+      "counts": {
+        "passed": 15,
+        "failed": 5
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "passed": 15,
+        "failed": 5
       },
       "repeatability": {},
       "exceptions": 0,

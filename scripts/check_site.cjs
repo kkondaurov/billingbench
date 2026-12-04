@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
-const runCount = 34;
+const runCount = 35;
 
 async function checkCachedVisit(browser, root) {
   const html = fs.readFileSync(path.join(root, "site/index.html"), "utf8");
@@ -106,7 +106,7 @@ async function checkCachedVisit(browser, root) {
           expected,
         runCount,
       );
-      assert.equal(await page.locator("#summary-body tr").count(), 13);
+      assert.equal(await page.locator("#summary-body tr").count(), 14);
       assert.equal(await page.locator("#code-body tr").count(), runCount);
       assert.equal(await page.locator("#timing-body tr").count(), runCount);
       assert.equal(await page.locator("#release-body tr").count(), runCount);
@@ -128,6 +128,13 @@ async function checkCachedVisit(browser, root) {
       assert.match(await carbon.innerText(), /118.*19.*7h 07m.*\$45\.95.*42,563.*19,145/s);
       assert.match(await page.locator("#release-body tr").filter({hasText:"Carbon high"}).textContent(),
         /33\/34.*49\/51.*69\/71.*83\/87.*118\/123/s);
+      const ergo = page.locator("#summary-body tr").filter({hasText:"Amazon Ergo 1.0"});
+      assert.equal(await ergo.count(), 1);
+      assert.match(await ergo.innerText(), /51.*15.*4h 19m.*\$28\.95.*30,846.*5,209/s);
+      assert.match(await page.locator("#release-body tr").filter({hasText:"Ergo xhigh"}).textContent(),
+        /15\/34.*Resumed once.*27\/51.*37\/71.*41\/87.*51\/123/s);
+      assert.match(await page.locator("#usage-body tr").filter({hasText:"Ergo xhigh"}).textContent(),
+        /3,436,120.*2,185,789.*1,278,196.*\$28\.95/s);
       const terraGroups = page.locator("#summary-body tr").filter({hasText:"GPT-6.1 Terra"});
       assert.equal(await terraGroups.count(),3);
       assert.match(await terraGroups.nth(0).innerText(), /max.*108\.7/s);
@@ -263,7 +270,7 @@ async function checkCachedVisit(browser, root) {
             ),
         );
         colors.forEach((color) => assert.equal(color.size, 1));
-        assert.equal(new Set(colors.map((color) => [...color][0])).size, 11);
+        assert.equal(new Set(colors.map((color) => [...color][0])).size, 12);
         const outside = await page
           .locator("#comparison-chart text")
           .evaluateAll((nodes) => {
@@ -323,7 +330,7 @@ async function checkCachedVisit(browser, root) {
       await page.close();
     }
     console.log(
-      `PASS: desktop/tablet/mobile, ${runCount} labeled runs, paired Terra protocols, both cost bases, no overlapping labels or markers, eleven model colors, zero-based chart axes and tooltips, run expansion, dark mode, no overflow or JS errors.`,
+      `PASS: desktop/tablet/mobile, ${runCount} labeled runs, paired Terra protocols, both cost bases, no overlapping labels or markers, twelve model colors, zero-based chart axes and tooltips, run expansion, dark mode, no overflow or JS errors.`,
     );
     fs.writeFileSync(path.join(out, "../site-check.json"), JSON.stringify({
       passed: true,
