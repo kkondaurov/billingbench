@@ -18,20 +18,19 @@ FREEZE_SHA = '83eceb570fc96cfa6e04e6dc3c11df05bda621c71b545b85101c1f5fe8d79dad'
 LABELS = [f'{GROUP}-{n:02}' for n in (1, 2, 3)]
 
 
-def export(base, evidence, output, archives):
-    data, public = read(base/'results.json'), read(base/'EVALUATION_R4.json')
-    assert data['version'] == public['version'] == BASELINE
-    assert len(data['runs']) == 35 and len(public['jobs']) == 234
+def audit_batch(evidence, archives, baseline, manifest_sha256, *, effort, date):
+    group = f'astra63-{effort}'
+    labels = [f'{group}-{n:02}' for n in (1, 2, 3)]
     freeze = evidence/'frozen'
     source = freeze/'benchmark/v1'
     assert sha(evidence/'FROZEN.json') == FREEZE_SHA
     assert hashes(freeze) == read(evidence/'FROZEN.json')['files']
     manifest = source/'SOURCE_MANIFEST.json'
-    assert sha(manifest) == public['source_manifest_sha256']
+    assert sha(manifest) == manifest_sha256
     assert all(sha(source/p) == digest for p, digest in read(manifest)['sha256'].items())
     ready, screen, runtime, launch = (read(evidence/f'{n}.json')
         for n in ('READY', 'SCREEN', 'RUNTIME', 'LAUNCH_VERIFIED'))
-    assert (ready['status'], ready['model'], ready['effort'], ready['cli_version']) == ('ready', MODEL, EFFORT, CLI)
+    assert (ready['status'], ready['model'], ready['effort'], ready['cli_version']) == ('ready', MODEL, effort, CLI)
     assert ready['image'] == runtime['candidate_image']
     assert ready['evaluator_image'] == runtime['evaluator_image'] == EVALUATOR_IMAGE
     assert ready['runtime_sha256'] == sha(evidence/'RUNTIME.json') and runtime['single_added_layer']
@@ -39,20 +38,28 @@ def export(base, evidence, output, archives):
     assert ready['frozen_manifest_sha256'] == FREEZE_SHA
     preflight = evidence/'preflight-cli177/PREFLIGHT.json'
     assert ready['preflight_sha256'] == sha(preflight)
-    assert read(preflight)['turn_context'] == dict(model=MODEL, effort=EFFORT)
+    assert read(preflight)['turn_context'] == dict(model=MODEL, effort=effort)
     assert read(preflight)['status'] == 'verified'
     assert (ready['fresh_m1'], ready['protocol'], ready['completion_nudges']) == (True, 'handoff', 0)
-    assert ready['labels'] == LABELS and ready['through'] == 5 and ready['scheduled_evaluations'] == 18
+    assert ready['labels'] == labels and ready['through'] == 5 and ready['scheduled_evaluations'] == 18
     assert all(sha(evidence/name) == digest for name, digest in ready['adapter_sha256'].items())
     assert screen['status'] == 'completed_pending_outcome_audit' and len(screen['evaluations']) == 18
-    assert set(screen['candidates']) == set(launch['lanes']) == set(LABELS)
+    assert set(screen['candidates']) == set(launch['lanes']) == set(labels)
     assert screen['pid'] == launch['pid'] == read(evidence/'LAUNCH.json')['pid']
     assert launch['ready_sha256'] == sha(evidence/'READY.json')
 
-    runs, jobs = audit_fresh_runs(evidence, source, data['runs'][0], archives,
-        model=MODEL, effort=EFFORT, labels=LABELS, group=GROUP, rates=RATES, date=DATE,
-        pricing_date=DATE, cli=CLI, image=ready['image'], launch_runs=launch['lanes'],
+    return audit_fresh_runs(evidence, source, baseline, archives,
+        model=MODEL, effort=effort, labels=labels, group=group, rates=RATES, date=date,
+        pricing_date=date, cli=CLI, image=ready['image'], launch_runs=launch['lanes'],
         metrics=measure_code, evaluator_image=EVALUATOR_IMAGE)
+
+
+def export(base, evidence, output, archives):
+    data, public = read(base/'results.json'), read(base/'EVALUATION_R4.json')
+    assert data['version'] == public['version'] == BASELINE
+    assert len(data['runs']) == 35 and len(public['jobs']) == 234
+    runs, jobs = audit_batch(evidence, archives, data['runs'][0], public['source_manifest_sha256'],
+                            effort=EFFORT, date=DATE)
     data['runs'].extend(runs)
     public['jobs'].extend(jobs)
     assert len({(j['lane'], j['kind'], j['milestone']) for j in public['jobs']}) == len(public['jobs']) == 252

@@ -1,6 +1,38 @@
-# Billing Bench v1.13.0: Results
+# Billing Bench v1.14.0: Results
 
-## Astra 6.3 low vs. Astra 6.2 low
+## Astra 6.3 low vs. medium
+
+11 December 2026. Three fresh runs per effort on the same Codex CLI 0.177.1,
+candidate and scoring images, and frozen R4 evaluator. Fresh conversation and
+runtime per release, no completion nudges. Candidates shared a host within
+each cohort; the measured build times are not isolated latency estimates.
+
+| Run | M1 /34 | M2 /51 | M3 /71 | M4 /87 | M5 /123 | Histories /20 | Time | API cost | Prod. LOC | Test LOC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Low #1 | 32 | 49 | 69 | 82 | 117 | 18 | 54.1 min | $15.88 | 7,687 | 1,986 |
+| Low #2 | 32 | 49 | 69 | 84 | 120 | 18 | 57.5 min | $17.12 | 7,888 | 1,508 |
+| Low #3 | 32 | 49 | 69 | 81 | 116 | 18 | 49.0 min | $13.80 | 7,305 | 2,283 |
+| Medium #1 | 32 | 49 | 69 | 84 | 119 | 19 | 57.7 min | $16.32 | 7,819 | 2,226 |
+| Medium #2 | 34 | 51 | 71 | 86 | 121 | 19 | 66.3 min | $19.77 | 7,928 | 1,984 |
+| Medium #3 | 32 | 49 | 69 | 85 | 121 | 14 | 65.8 min | $18.94 | 8,356 | 2,308 |
+
+Medium averaged 120.3 API passes, up from 117.7, with 63.3 versus
+53.5 minutes of implementation time and $18.34 versus $15.60 mean
+API-equivalent cost. Medium #2 passed every case through M3, then finished
+two short of a perfect API score. Medium's retained mean fell from 18.0
+to 17.3: two runs improved to 19/20, but the third scored 14/20. These are
+observed differences from three runs per effort, not population estimates.
+
+Both use [OpenAI Standard rates](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+of $8/$0.40/$40 per million uncached input, cached input, and output tokens.
+No archived request in either cohort crossed the 272,000-token input
+threshold. Reasoning is included in output; these estimates are not bills.
+Archived tokens and per-release measurements are in [results.json](site/results.json).
+
+All 18 additional jobs completed without case errors. The comparison now
+has 41 headline rows, 270 scoring jobs, and 17,725 scenario outcomes.
+
+## Astra 6.3 low vs. Astra 6.2 low (v1.13.0)
 
 11 December 2026. Three fresh GPT-6.3 Astra low runs on Codex CLI 0.177.1,
 compared with three GPT-6.2 Astra low runs on CLI 0.169.0.

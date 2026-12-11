@@ -1,5 +1,5 @@
 {
-  "version": "1.13.0",
+  "version": "1.14.0",
   "evaluator": "R4",
   "jobs": [
     {
@@ -7823,6 +7823,534 @@
       "uncontested_counts": {
         "failed": 2,
         "passed": 18
+      },
+      "repeatability": {},
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-01",
+      "kind": "api",
+      "milestone": 1,
+      "summary_sha256": "157797ede3ea07f6da6f48291398d39b5b98aded50e84f8ac52ea9b281e354bc",
+      "counts": {
+        "passed": 32,
+        "failed": 2
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "passed": 32,
+        "failed": 2
+      },
+      "repeatability": {},
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-01",
+      "kind": "api",
+      "milestone": 2,
+      "summary_sha256": "28c8c856da9dc9e01bcd275c2669493a07fa4ec9659690ca4210204d5f06c5dd",
+      "counts": {
+        "passed": 49,
+        "failed": 2
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "passed": 49,
+        "failed": 2
+      },
+      "repeatability": {},
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-01",
+      "kind": "api",
+      "milestone": 3,
+      "summary_sha256": "68ccb03e46370c743543c019845935cc7bbc2bc993c633ce2aa79b2e05648e7a",
+      "counts": {
+        "passed": 69,
+        "failed": 2
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "passed": 69,
+        "failed": 2
+      },
+      "repeatability": {},
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-01",
+      "kind": "api",
+      "milestone": 4,
+      "summary_sha256": "325e3da4a10f75a79de17912ceceec96da6582de639e04b4fabf03c90d900933",
+      "counts": {
+        "passed": 84,
+        "failed": 3
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "passed": 83,
+        "failed": 3
+      },
+      "repeatability": {
+        "interaction-two-successors-original-rebill-termination": [
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-01",
+      "kind": "api",
+      "milestone": 5,
+      "summary_sha256": "adb7081357bf2a3cbbe5891eb48cd2ee795917a409488f73fe51d5b365960b26",
+      "counts": {
+        "passed": 119,
+        "failed": 4
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "passed": 117,
+        "failed": 4
+      },
+      "repeatability": {
+        "interaction-two-successors-original-rebill-termination": [
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed"
+        ],
+        "v02-debtor-boundary-self": [
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed"
+        ],
+        "v02-debtor-boundary-parent": [
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed"
+        ],
+        "v02-correction-refund-restoration": [
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-01",
+      "kind": "retained",
+      "milestone": 5,
+      "summary_sha256": "082f55fa9971ea6ca991878d5ca7667edc4c3ecedfbaa7a95473b5b0e2833560",
+      "counts": {
+        "passed": 19,
+        "failed": 1
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "passed": 19,
+        "failed": 1
+      },
+      "repeatability": {},
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-02",
+      "kind": "api",
+      "milestone": 1,
+      "summary_sha256": "5ac4701df6efe5dcf1d21ac3c81d07f45ba926c640f822c7d091f55ec254a51e",
+      "counts": {
+        "passed": 34
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "passed": 34
+      },
+      "repeatability": {},
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-02",
+      "kind": "api",
+      "milestone": 2,
+      "summary_sha256": "f890d010a087ee812de5ce1507d9c9ad5444bcf92ebe790998f9fab14483a0b8",
+      "counts": {
+        "passed": 51
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "passed": 51
+      },
+      "repeatability": {},
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-02",
+      "kind": "api",
+      "milestone": 3,
+      "summary_sha256": "915f4a82ae43862ca9003c6e0d8e634ae587ae08eaa2b0c7b7f5c0c8c655f19a",
+      "counts": {
+        "passed": 71
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "passed": 71
+      },
+      "repeatability": {},
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-02",
+      "kind": "api",
+      "milestone": 4,
+      "summary_sha256": "25878cb979c68fb391204a6d3acb5fa6c2121470b93a6153be250a0f666f6470",
+      "counts": {
+        "passed": 86,
+        "failed": 1
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "passed": 85,
+        "failed": 1
+      },
+      "repeatability": {
+        "interaction-two-successors-original-rebill-termination": [
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-02",
+      "kind": "api",
+      "milestone": 5,
+      "summary_sha256": "8149c414e0539847f6a28ec166e036161bff9da1a3cbce3858776a27be3286b2",
+      "counts": {
+        "passed": 121,
+        "failed": 2
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "passed": 119,
+        "failed": 2
+      },
+      "repeatability": {
+        "interaction-two-successors-original-rebill-termination": [
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed"
+        ],
+        "v02-debtor-boundary-self": [
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed"
+        ],
+        "v02-debtor-boundary-parent": [
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed"
+        ],
+        "v02-correction-refund-restoration": [
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-02",
+      "kind": "retained",
+      "milestone": 5,
+      "summary_sha256": "e8a62a5b8c141215083b7c57409060d855fed1abc5e42a7cfb2170f637992ebd",
+      "counts": {
+        "failed": 1,
+        "passed": 19
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "failed": 1,
+        "passed": 19
+      },
+      "repeatability": {},
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-03",
+      "kind": "api",
+      "milestone": 1,
+      "summary_sha256": "f98f65edc173ba0ff418dac83294bf8cdd322378c313a85a94bb63226cfa5922",
+      "counts": {
+        "passed": 32,
+        "failed": 2
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "passed": 32,
+        "failed": 2
+      },
+      "repeatability": {},
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-03",
+      "kind": "api",
+      "milestone": 2,
+      "summary_sha256": "f273cc822931a02e3c455b158430b8a97777fd080063799c347b80cca99a5673",
+      "counts": {
+        "passed": 49,
+        "failed": 2
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "passed": 49,
+        "failed": 2
+      },
+      "repeatability": {},
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-03",
+      "kind": "api",
+      "milestone": 3,
+      "summary_sha256": "ec8dfc5da667503e7f52571dea589f4691d2fa6c5baa7fa39bdce9bb3c3dd039",
+      "counts": {
+        "passed": 69,
+        "failed": 2
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "passed": 69,
+        "failed": 2
+      },
+      "repeatability": {},
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-03",
+      "kind": "api",
+      "milestone": 4,
+      "summary_sha256": "5ce5aa60cadbf53d2489facb0fabc6d6c7fc169ec39ddc42e12c1d82d41e680a",
+      "counts": {
+        "passed": 85,
+        "failed": 2
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "passed": 84,
+        "failed": 2
+      },
+      "repeatability": {
+        "interaction-two-successors-original-rebill-termination": [
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-03",
+      "kind": "api",
+      "milestone": 5,
+      "summary_sha256": "f585a254a9e2549d853760935417d0847f0ee5d4aa403684950dfd213c6b6a54",
+      "counts": {
+        "passed": 121,
+        "failed": 2
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "passed": 119,
+        "failed": 2
+      },
+      "repeatability": {
+        "interaction-two-successors-original-rebill-termination": [
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed"
+        ],
+        "v02-debtor-boundary-self": [
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed"
+        ],
+        "v02-debtor-boundary-parent": [
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed"
+        ],
+        "v02-correction-refund-restoration": [
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed",
+          "passed"
+        ]
+      },
+      "exceptions": 0,
+      "complete_case_inventory": true,
+      "evaluation_basis": "Unchanged frozen R4",
+      "exit_code": 0
+    },
+    {
+      "lane": "astra63-medium-03",
+      "kind": "retained",
+      "milestone": 5,
+      "summary_sha256": "3fc45c4dbabfbd2d218010d841050af96e748132a8318660c84adda2e336783a",
+      "counts": {
+        "failed": 6,
+        "passed": 14
+      },
+      "old_counts": null,
+      "changes": [],
+      "uncontested_counts": {
+        "failed": 6,
+        "passed": 14
       },
       "repeatability": {},
       "exceptions": 0,

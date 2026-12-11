@@ -12,8 +12,8 @@ Terra xhigh adds three strict one-turn runs and three completion-assisted follow
 from those same starts. These are separate protocol cohorts, not six independent
 samples. Three independent Terra max runs form a separate zero-nudge cohort.
 Three independent runs each of GPT-6.2 Sol xhigh, GPT-6.2 Astra low, and
-GPT-6.3 Astra low form separate cohorts. One run each of Gemini 4 Neon xhigh,
-Gemini 4 Carbon high, and Amazon Ergo 1.0 xhigh brings the total to 38 headline rows, plus three earlier
+GPT-6.3 Astra low and medium form separate cohorts. One run each of Gemini 4 Neon xhigh,
+Gemini 4 Carbon high, and Amazon Ergo 1.0 xhigh brings the total to 41 headline rows, plus three earlier
 M1-only-assisted supplementary branches.
 Each release starts a fresh conversation. OpenAI models use Codex CLI; Opus
 uses Claude Code; DeepSeek uses OpenCode 1.18.31 with Reka on OpenRouter;
@@ -24,6 +24,7 @@ through OpenRouter pinned to Bedrock Global.
 
 | Model / effort | Runs | Mean API /123 | Mean histories /20 | Mean time | Mean API cost | Median prod LOC | Median test LOC |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| GPT-6.3 Astra medium | 3 | 120.3 | 17.3 | 1h 03m | $18.34 | 7,928 | 2,226 |
 | GPT-6.3 Astra low | 3 | 117.7 | 18.0 | 54m | $15.60 | 7,687 | 1,986 |
 | GPT-6.2 Astra low | 3 | 119.0 | 19.0 | 1h 57m | $24.82 | 9,276 | 1,364 |
 | Gemini 4 Carbon high | 1 | 118 | 19 | 7h 07m | $45.95 | 42,563 | 19,145 |
@@ -40,7 +41,12 @@ through OpenRouter pinned to Bedrock Global.
 | GPT-6 Luna xhigh | 3 | 40.0 | 5.7 | 7h 12m | $3.08 | 16,880 | 4,038 |
 | GPT-6.1 Terra xhigh, strict one-turn | 3 | 1.0 | 0.0 | 0h 09m | $0.88 | 2,666 | 1,094 |
 
-Astra 6.3 reached 116–120 API passes and 18 retained histories on each run.
+Astra 6.3 medium passed 119–121 API cases and 14–19 retained histories.
+It averaged 2.7 more final API passes than low, with 18% more implementation
+time and 18% higher API-equivalent cost at matching rates. The CLI, runtime
+images, and evaluator were unchanged.
+
+Astra 6.3 low reached 116–120 API passes and 18 retained histories on each run.
 It averaged 54% less implementation time and 37% lower API-equivalent cost than
 Astra 6.2 on matching Standard rates. The scoring runtime and evaluator were
 the same; the candidate CLI changed from 0.169.0 to 0.177.1.
@@ -111,14 +117,15 @@ equivalents, not subscription bills; unrecorded interrupted usage may be missing
 Ergo resumed M1 once in the same session after hitting the output cap.
 Time and cost include both M1 attempts; the estimate includes Bedrock cache writes.
 
-## Publication v1.13.0
+## Publication v1.14.0
 
 - [Full report, per-run metrics and limitations](REPORT.md)
 - [Benchmark definition and commands](benchmark/v1/README.md)
 - [Candidate packets](benchmark/v1/candidate/0.5/manifest.json)
 - [Evaluator audit and controls](benchmark/v1/AUDIT_R4.md)
 - [Machine-readable results, tokens, hashes and per-case outcomes](site/results.json)
-- [Release and final application sources](https://github.com/kkondaurov/billingbench/releases/tag/v1.13.0)
+- [Release and final application sources](https://github.com/kkondaurov/billingbench/releases/tag/v1.14.0)
+- [Previous Astra 6.3 low report](https://kkondaurov.github.io/billingbench/archive/v1.13.0/)
 - [Previous Ergo report](https://kkondaurov.github.io/billingbench/archive/v1.12.0/)
 - [Previous Carbon report](https://kkondaurov.github.io/billingbench/archive/v1.11.0/)
 - [Previous Neon report](https://kkondaurov.github.io/billingbench/archive/v1.10.0/)

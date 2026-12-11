@@ -47,7 +47,7 @@ const escapeHTML = (value) =>
         c
       ],
   );
-const groups = ["astra63-low", "astra62-low", "carbon-high", "neon-xhigh", "astra-low", "sol61-xhigh", "sol62-xhigh", "terra61-max", "opus55-xhigh", "terra61-assisted-xhigh", "sol6-xhigh", "ergo-xhigh", "deepseek41-high", "luna6-xhigh", "terra61-strict-xhigh"]
+const groups = ["astra63-medium", "astra63-low", "astra62-low", "carbon-high", "neon-xhigh", "astra-low", "sol61-xhigh", "sol62-xhigh", "terra61-max", "opus55-xhigh", "terra61-assisted-xhigh", "sol6-xhigh", "ergo-xhigh", "deepseek41-high", "luna6-xhigh", "terra61-strict-xhigh"]
   .filter((id) => runs.some((r) => r.id.startsWith(id + "-"))).map(
   (id) => {
     const sample = runs.filter((r) => r.id.startsWith(id + "-"));
@@ -69,7 +69,7 @@ const observedRange = (values, format = String) =>
 const groupName = (g) =>
   `${g.model} <span class="secondary">${g.effort} effort</span>`;
 function renderAstraComparison() {
-  const cohorts = ["astra62-low", "astra63-low"].map((id) => groups.find((g) => g.id === id).runs);
+  const cohorts = ["astra63-low", "astra63-medium"].map((id) => groups.find((g) => g.id === id).runs);
   const metrics = [
     ["M5 API / 123", (r) => r.passed, (n) => n.toFixed(1), mean],
     ["Histories / 20", (r) => r.retained_passed, (n) => n.toFixed(1), mean],
@@ -90,7 +90,7 @@ renderAstraComparison();
 function renderTables() {
 const opened = [...document.querySelectorAll(".run-detail")].map((d) => d.open);
 $("cost-note").textContent = $("cost-basis").value === "common"
-  ? "Astra 6.2 and 6.3 use matching Standard rates, as do Terra max and xhigh. DeepSeek uses its common Reka quote from 24 October; other models retain dated rates. API equivalents, not bills."
+  ? "Astra 6.3 low and medium share Standard rates with Astra 6.2. Terra max and xhigh use matching rates. DeepSeek uses its common Reka quote from 24 October; other models retain dated rates. API equivalents, not bills."
   : "Costs use archived run-start rates. Terra's max and xhigh rates are identical. DeepSeek prices changed between runs and during run 2, whose exact billed cost is uncertain. API equivalents, not bills.";
 $("summary-body").innerHTML = groups
   .map(

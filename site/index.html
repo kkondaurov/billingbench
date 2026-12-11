@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       name="description"
-      content="Billing Bench results: GPT-6.3 Astra low versus GPT-6.2 Astra low. Correctness, retained histories, code size, time and cost across five releases."
+      content="Billing Bench results: GPT-6.3 Astra low versus medium reasoning. Correctness, retained histories, code size, time and cost across five releases."
     />
     <meta name="color-scheme" content="light dark" />
     <title>Billing Bench v1 | Results</title>
     <link rel="stylesheet" href="style.css?v=3a9da8d25e35" />
-    <script src="data.js?v=48758ab1c8a6" defer></script>
-    <script src="report.js?v=7f0def9464ae" defer></script>
+    <script src="data.js?v=b86561b48870" defer></script>
+    <script src="report.js?v=40ee938a4328" defer></script>
   </head>
   <body>
     <header class="topbar">
@@ -19,7 +19,7 @@
       <nav aria-label="Report">
         <a href="#results">Results</a><a href="#findings">Findings</a
         ><a href="#code">Code</a><a href="#method">Method</a
-        ><a href="https://github.com/kkondaurov/billingbench/tree/v1.13.0"
+        ><a href="https://github.com/kkondaurov/billingbench/tree/v1.14.0"
           >GitHub</a
         >
       </nav>
@@ -41,11 +41,11 @@
           implementation forward without feedback from the private evaluator.
         </p>
         <p class="conclusion">
-          <strong>Astra 6.3 low finished in less than half the time of Astra 6.2 low.</strong>
-          Across three runs it averaged 54 minutes and $15.60 in API-equivalent
-          cost, versus 117 minutes and $24.82. Astra 6.2 remained slightly
-          ahead on final API cases (119.0 vs. 117.7 of 123) and retained
-          histories (19 vs. 18 of 20).
+          <strong>Astra 6.3 medium passed more API cases than low, but fewer retained histories on average.</strong>
+          Across three runs per effort, medium averaged 120.3 of 123 API passes
+          versus 117.7 for low. Medium took 63 minutes and cost $18.34 at
+          Standard API rates, versus 54 minutes and $15.60. Two medium runs
+          passed 19 of 20 histories, while the third passed 14; low passed 18 each time.
           Gemini 4 Carbon high passed 118/123 API cases and 19/20 histories
           in 7h 07m at $45.95 API equivalent, with no completion nudges.
           Gemini 4 Neon xhigh passed 111/123 API cases and 19/20 histories
@@ -66,25 +66,24 @@
       <section id="astra-comparison" aria-labelledby="astra-compare-title">
         <div class="section-head">
           <div>
-            <p class="eyebrow">Astra / Low reasoning</p>
-            <h2 id="astra-compare-title">Astra 6.2 vs. 6.3</h2>
+            <p class="eyebrow">Astra 6.3 / Reasoning effort</p>
+            <h2 id="astra-compare-title">Low vs. medium</h2>
           </div>
         </div>
         <div class="table-scroll">
           <table>
-            <caption>Three runs per model. Means except median LOC; smaller figures show observed ranges.</caption>
+            <caption>Three runs per effort. Means except median LOC; smaller figures show observed ranges.</caption>
             <thead>
-              <tr><th scope="col">Metric</th><th scope="col">Astra 6.2</th><th scope="col">Astra 6.3</th></tr>
+              <tr><th scope="col">Metric</th><th scope="col">Low</th><th scope="col">Medium</th></tr>
             </thead>
             <tbody id="astra-compare-body"></tbody>
           </table>
         </div>
         <p class="note">
           Both cohorts used fresh sessions and runtimes for all five releases,
-          no completion nudges, the same evaluator and scoring image, and
+          no completion nudges, the same CLI and runtime images, and
           <a href="https://developers.openai.com/api/docs/models/gpt-6.3-astra">matching Standard API rates</a>.
-          The candidate CLI changed from 0.169.0 to 0.177.1, so the timing
-          difference cannot be attributed to the model alone.
+          Only the configured reasoning effort changed.
         </p>
       </section>
 
@@ -440,7 +439,7 @@
             Astra: $10 input / $1 cached input / $50 output per million tokens.
             Astra 6.2 and 6.3: $8 / $0.40 / $40 at Standard rates.
             Above 272,000 input tokens, rates are $16 / $0.80 / $60.
-            None of these six runs recorded a request above that threshold.
+            None of the Astra 6.2 or 6.3 runs recorded a request above that threshold.
             Ergo: $1 / $0.03 / $3, plus $1.25 per million 30-minute cache writes,
             using <a href="https://aws.amazon.com/products/ergo/pricing/">Bedrock Global rates</a>.
             Carbon: $2 / $0.10 / $10, using
@@ -647,7 +646,7 @@
           <div>
             <dt>Samples</dt>
             <dd>
-              Three runs each of Astra 6.3 low, Astra 6.2 low, Astra low, Sol 6.2 xhigh, Sol 6.1 xhigh, Sol 6 xhigh and
+              Three runs each of Astra 6.3 low and medium, Astra 6.2 low, Astra low, Sol 6.2 xhigh, Sol 6.1 xhigh, Sol 6 xhigh and
               Luna 6 xhigh; two Opus 5.5 xhigh and three DeepSeek V4.1 Flash high.
               Terra adds three strict xhigh, three paired completion-assisted
               xhigh and three independent max result rows. Gemini 4 Neon xhigh,
@@ -693,7 +692,7 @@
           <div>
             <dt>Version</dt>
             <dd>
-              Publication v1.13.0 uses the same five-release requirements and
+              Publication v1.14.0 uses the same five-release requirements and
               audited R4 tests. The
               <a href="archive/v1.0.0/">earlier continuous-session results</a>
               and <a href="archive/v1.1.0/">previous ten-run report</a>
@@ -708,6 +707,7 @@
               and <a href="archive/v1.10.0/">Neon report</a>
               and <a href="archive/v1.11.0/">Carbon report</a>
               and <a href="archive/v1.12.0/">Ergo report</a>
+              and <a href="archive/v1.13.0/">Astra 6.3 low report</a>
               remain archived. Continuous-session scores are not mixed into these averages.
             </dd>
           </div>
@@ -792,7 +792,7 @@
             Terra xhigh adds 60 unique complete jobs across strict, assisted,
             intermediate and paired-before snapshots. Terra max adds 18 complete
             jobs. Sol 6.2 and Astra 6.2 each add 18 jobs. Neon, Carbon and Ergo
-            add six each. Astra 6.3 adds 18, yielding 252 jobs and 16,567 outcomes. Shared R1 scoring receipts
+            add six each. Astra 6.3 low and medium add 18 each, yielding 270 jobs and 17,725 outcomes. Shared R1 scoring receipts
             are counted once, not again for each branch using the snapshot.
             Prior evaluation jobs were not rerun. Per-case results, repeated trials, source hashes and
             sanitized application code are available below.
@@ -800,16 +800,16 @@
           <p>
             <a href="EVALUATION_R4.json" download>Scoring receipts and changes</a>
             · <a href="RELEASE_SHA256.json" download>Download checksums</a>
-            · <a href="https://github.com/kkondaurov/billingbench/blob/v1.13.0/benchmark/v1/AUDIT_R4.md">Evaluator audit</a>
+            · <a href="https://github.com/kkondaurov/billingbench/blob/v1.14.0/benchmark/v1/AUDIT_R4.md">Evaluator audit</a>
           </p>
           <p>
             <a
-              href="https://github.com/kkondaurov/billingbench/tree/v1.13.0/benchmark/v1"
+              href="https://github.com/kkondaurov/billingbench/tree/v1.14.0/benchmark/v1"
               >Requirements and test suite</a
             >
             ·
             <a
-              href="https://github.com/kkondaurov/billingbench/releases/tag/v1.13.0"
+              href="https://github.com/kkondaurov/billingbench/releases/tag/v1.14.0"
               >Download the applications</a
             >
             ·
@@ -822,7 +822,7 @@
       </section>
     </main>
     <footer>
-      <span>Billing Bench v1.13.0 · December 2026</span
+      <span>Billing Bench v1.14.0 · December 2026</span
       ><a href="https://github.com/kkondaurov/billingbench">Source and data</a>
     </footer>
   </body>
