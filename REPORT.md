@@ -1,6 +1,46 @@
-# Billing Bench v1.12.0: Results
+# Billing Bench v1.13.0: Results
 
-## Amazon Ergo 1.0 xhigh
+## Astra 6.3 low vs. Astra 6.2 low
+
+11 December 2026. Three fresh GPT-6.3 Astra low runs on Codex CLI 0.177.1,
+compared with three GPT-6.2 Astra low runs on CLI 0.169.0.
+
+| Run | M1 /34 | M2 /51 | M3 /71 | M4 /87 | M5 /123 | Histories /20 | Time | API cost | Prod. LOC | Test LOC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Astra 6.2 #1 | 33 | 50 | 70 | 85 | 121 | 20 | 116.2 min | $24.12 | 9,276 | 1,364 |
+| Astra 6.2 #2 | 33 | 50 | 70 | 85 | 119 | 17 | 121.7 min | $25.09 | 8,691 | 1,897 |
+| Astra 6.2 #3 | 31 | 48 | 67 | 82 | 117 | 20 | 114.1 min | $25.24 | 9,571 | 1,211 |
+| Astra 6.3 #1 | 32 | 49 | 69 | 82 | 117 | 18 | 54.1 min | $15.88 | 7,687 | 1,986 |
+| Astra 6.3 #2 | 32 | 49 | 69 | 84 | 120 | 18 | 57.5 min | $17.12 | 7,888 | 1,508 |
+| Astra 6.3 #3 | 32 | 49 | 69 | 81 | 116 | 18 | 49.0 min | $13.80 | 7,305 | 2,283 |
+
+Astra 6.3 averaged 117.7 versus 119.0 final API passes and 18 versus 19
+retained histories. Mean implementation time fell from 117.3 to 53.5
+minutes (54% lower), and mean API-equivalent cost fell from $24.82 to
+$15.60 (37% lower). Median production LOC fell from 9,276 to 7,687, while
+median test LOC rose from 1,364 to 1,986. These are observed three-run
+ranges, not confidence intervals.
+
+Pricing uses [OpenAI Standard rates](https://developers.openai.com/api/docs/models/gpt-6.3-astra):
+$8/$0.40/$40 per million uncached input, cached input, and output tokens.
+Both versions have the same rates, including $16/$0.80/$60 above 272,000
+input tokens per request. No archived request in either cohort crossed that
+threshold. Reasoning is included in output; the totals are API equivalents,
+not subscription bills. Per-release timing, token counts, and LOC are in
+[the results data](site/results.json).
+
+Both cohorts start from the scaffold and carry source and development data
+forward to a fresh session and runtime for each release. Neither received
+completion nudges or evaluator feedback. The candidate CLI was the only
+runtime image change; R4 scoring used the same immutable image. Candidates
+shared a host within each cohort. The timing comparison does not isolate a
+model-only effect or measure a contention penalty.
+
+All 18 additional evaluations completed without case errors. The comparison
+now has 38 headline runs, three supplementary branches, 252 scoring jobs,
+and 16,567 scenario outcomes. Earlier scores and the evaluator are unchanged.
+
+## Amazon Ergo 1.0 xhigh (v1.12.0)
 
 4 December 2026. One fresh run using OpenCode 1.18.31, OpenRouter pinned to
 Amazon Bedrock Global without fallback, and unchanged R4 scoring.

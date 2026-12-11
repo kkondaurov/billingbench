@@ -19,13 +19,13 @@ FREEZE_HASH = 'ca1de4f5b677291d326501ffcdca642fe75e89b635ef5e8df620d07f840de5a7'
 LABELS = [f'sol62-xhigh-{n:02}' for n in (1, 2, 3)]
 
 
-def session_usage(root, stage, *, model=MODEL, effort=EFFORT, rates=RATES):
+def session_usage(root, stage, *, model=MODEL, effort=EFFORT, rates=RATES, cli=CLI):
     session = stage['session_id']
     files = list((root/'sessions').rglob(f'rollout-*{session}.jsonl'))
     assert len(files) == 1
     rows = [json.loads(line) for line in files[0].read_text().splitlines() if line.strip()]
     metadata = [r['payload'] for r in rows if r['type'] == 'session_meta']
-    assert len(metadata) == 1 and metadata[0]['id'] == session and metadata[0]['cli_version'] == CLI
+    assert len(metadata) == 1 and metadata[0]['id'] == session and metadata[0]['cli_version'] == cli
     contexts = [r['payload'] for r in rows if r['type'] == 'turn_context']
     assert [(c['model'], c['effort'], c.get('service_tier')) for c in contexts] == [(model, effort, None)]
     ends = [i for i, r in enumerate(rows)
@@ -52,7 +52,6 @@ def audit_cohort(evidence, freeze, baseline, archives, *, model, effort, group, 
                  pricing_date, metrics=code_metrics):
     """Verify and package a three-run cohort on the pinned Codex 0.169 runtime."""
     labels = [f'{group}-{n:02}' for n in (1, 2, 3)]
-    runs, receipts = [], []
     assert sha(freeze/'MANIFEST.json') == FREEZE_HASH
     assert hashes(freeze/'harness') == read(freeze/'MANIFEST.json')['harness_sha256']
     ready, screen = (read(evidence/name) for name in ('READY.json', 'SCREEN.json'))
@@ -66,7 +65,17 @@ def audit_cohort(evidence, freeze, baseline, archives, *, model, effort, group, 
     assert set(screen['candidates']) == set(labels)
     launch = read(evidence/'LAUNCH_VERIFIED.json')
     assert screen['pid'] == launch['supervisor_pid'] == read(evidence/'LAUNCH.json')['pid']
-    source = freeze/'harness/benchmark/v1'
+    return audit_fresh_runs(evidence, freeze/'harness/benchmark/v1', baseline, archives,
+        model=model, effort=effort, labels=labels, group=group, rates=rates, date=date,
+        pricing_date=pricing_date, cli=CLI, image=IMAGE, launch_runs=launch['runs'], metrics=metrics)
+
+
+def audit_fresh_runs(evidence, source, baseline, archives, *, model, effort, labels, group,
+                     rates, date, pricing_date, cli, image, launch_runs, metrics=code_metrics,
+                     evaluator_image=None):
+    """Audit the common fresh-session evidence after batch-specific qualification."""
+    screen = read(evidence/'SCREEN.json')
+    runs, receipts = [], []
     evaluator = hashes(source/'evaluation/0.5/billing_eval')
     packet = hashes(source/'candidate/0.5')
     all_sessions, all_runtimes = set(), set()
@@ -79,6 +88,10 @@ def audit_cohort(evidence, freeze, baseline, archives, *, model, effort, group, 
         assert hashes(copied) == evaluator
         assert sha(path/('evaluate_retained.py' if retained else 'evaluator-source/evaluate.py')) == sha(
             source/('evaluate_retained_v05.py' if retained else 'evaluate_v05.py'))
+        if not retained:
+            assert Path(read(path/'summary.json')['snapshot']) == evidence/'runs'/lane/'snapshots'/f'milestone-{n}'
+            if evaluator_image:
+                assert read(path/'runtime.json')['image_id'] == evaluator_image
         counts = dict(Counter(r['status'] for r in rows))
         state = screen['evaluations'][f'{lane}/{name}']
         assert state['status'] == 'completed' and state['exit_code'] == 0 and state['case_counts'] == counts
@@ -101,11 +114,11 @@ def audit_cohort(evidence, freeze, baseline, archives, *, model, effort, group, 
         assert state['status'] == 'completed' and len(state['completed']) == 5
         assert (state['model'], state['effort'], state['harness'], state['protocol']) == (model, effort, 'codex', 'handoff')
         assert not state['delegation'] and not state.get('prefix_provenance')
-        assert state['runtime_image'] == IMAGE and hashes(root/'inputs') == packet
+        assert state['runtime_image'] == image and hashes(root/'inputs') == packet
         row = dict(id=lane, model=model, effort=effort, sample=i, group_id=group,
-            protocol='fresh-session-per-release', harness='Codex CLI', codex_cli_version=CLI, cohort=date,
+            protocol='fresh-session-per-release', harness='Codex CLI', codex_cli_version=cli, cohort=date,
             independent_fresh_m1=True, completion_nudges=0, pricing_rates=rates, pricing_verified_on=pricing_date,
-            runtime=dict(image=IMAGE, virtualization='VZ/aarch64', elixir='1.20.2', otp='29.0.4', postgres='17.11'),
+            runtime=dict(image=image, virtualization='VZ/aarch64', elixir='1.20.2', otp='29.0.4', postgres='17.11'),
             releases=[])
         for n, stage in enumerate(state['completed'], 1):
             snapshot = root/'snapshots'/f'milestone-{n}'
@@ -120,12 +133,12 @@ def audit_cohort(evidence, freeze, baseline, archives, *, model, effort, group, 
             assert stage['session_id'] not in all_sessions
             all_sessions.add(stage['session_id'])
             runtime = read(root/('runtime.json' if n==5 else f'runtimes/milestone-{n}.json'))
-            assert runtime['image_id'] == IMAGE and runtime['container_id'] == stage['runtime_container_id']
+            assert runtime['image_id'] == image and runtime['container_id'] == stage['runtime_container_id']
             assert runtime['container_id'] not in all_runtimes
             all_runtimes.add(runtime['container_id'])
             if n == 1:
-                assert launch['runs'][lane]['session_id'] == stage['session_id']
-                assert launch['runs'][lane]['container_id'] == runtime['container_id']
+                assert launch_runs[lane]['session_id'] == stage['session_id']
+                assert launch_runs[lane]['container_id'] == runtime['container_id']
             db_dir = root/'databases'/f'milestone-{n}'
             databases = read(db_dir/'manifest.json')
             assert {d['database'] for d in databases} == {'field_desk', 'field_desk_test'}
@@ -134,10 +147,10 @@ def audit_cohort(evidence, freeze, baseline, archives, *, model, effort, group, 
             if n == 5:
                 end = read(root/'FINAL_RUNTIME.json')
                 assert end['stopped'] and end['runtime_container_id'] == runtime['container_id']
-                assert end['image'] == IMAGE and end['database_checkpoint'] == databases
+                assert end['image'] == image and end['database_checkpoint'] == databases
             cases, receipt = job(lane, root/'evaluation'/f'api-m{n}', f'api-m{n}', n)
             row['releases'].append(dict(release=n, seconds=stage['seconds'], reused=False,
-                usage=session_usage(root, stage, model=model, effort=effort, rates=rates),
+                usage=session_usage(root, stage, model=model, effort=effort, rates=rates, cli=cli),
                 code=metrics(snapshot), snapshot_files=stage['sha256'],
                 session_sha256=hashlib.sha256(stage['session_id'].encode()).hexdigest(),
                 cases=cases, passed=receipt['counts']['passed'], total=TOTALS[n-1],

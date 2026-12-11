@@ -46,8 +46,8 @@ assert set(c.milestone for c in SELECTED.values()) == {1, 2, 3, 4, 5}
 data = json.loads((ROOT / 'site/results.json').read_text())
 script = (ROOT / 'site/data.js').read_text()
 assert json.loads(script.removeprefix('window.BILLING_RESULTS = ').rstrip(';\n')) == data
-assert (data['version'], data['evaluator'], data['protocol']) == ('1.12.0', 'R4', 'fresh-session-per-release')
-assert data['qualification']['jobs'] == 234 and data['qualification']['evaluator_exceptions'] == 13
+assert (data['version'], data['evaluator'], data['protocol']) == ('1.13.0', 'R4', 'fresh-session-per-release')
+assert data['qualification']['jobs'] == 252 and data['qualification']['evaluator_exceptions'] == 13
 assert data['qualification']['execution_failures'] == 0
 expected = {'astra-low-01': 110, 'astra-low-02': 117, 'astra-low-03': 105,
             'sol6-xhigh-01': 88, 'sol6-xhigh-02': 78, 'sol6-xhigh-03': 71,
@@ -63,6 +63,8 @@ for n, score in enumerate((110, 107, 104), 1):
     expected[f'sol62-xhigh-{n:02}'] = score
 for n, score in enumerate((121, 119, 117), 1):
     expected[f'astra62-low-{n:02}'] = score
+for n, score in enumerate((117, 120, 116), 1):
+    expected[f'astra63-low-{n:02}'] = score
 expected['neon-xhigh-01'] = 111
 expected['carbon-high-01'] = 118
 expected['ergo-xhigh-01'] = 51
@@ -70,10 +72,10 @@ assert set(r['id'] for r in data['runs']) == set(expected)
 all_runs = data['runs'] + data['supplementary_runs']
 for n, score in enumerate((37,43,35),1): expected[f'terra61-m1-assisted-xhigh-{n:02}'] = score
 receipts = json.loads((ROOT / 'site/EVALUATION_R4.json').read_text())
-assert (receipts['version'], receipts['evaluator']) == ('1.12.0', 'R4')
+assert (receipts['version'], receipts['evaluator']) == ('1.13.0', 'R4')
 assert receipts['source_manifest_sha256'] == hashlib.sha256((package / 'SOURCE_MANIFEST.json').read_bytes()).hexdigest()
 jobs = {(j['lane'], j['kind'], j['milestone']): j for j in receipts['jobs']}
-assert len(jobs) == len(receipts['jobs']) == 234
+assert len(jobs) == len(receipts['jobs']) == 252
 assert set(jobs) == ({(r['id'], 'api', n) for r in data['runs'] for n in range(1,6)} |
     {(r['id'], 'retained', 5) for r in all_runs} |
     {(r['id'], 'api', n) for r in data['supplementary_runs'] for n in range(2,6)} |
@@ -81,13 +83,13 @@ assert set(jobs) == ({(r['id'], 'api', n) for r in data['runs'] for n in range(1
 checksums = json.loads((ROOT / 'site/RELEASE_SHA256.json').read_text())
 for name in ('results.json', 'EVALUATION_R4.json'):
     assert checksums[name] == hashlib.sha256((ROOT / 'site' / name).read_bytes()).hexdigest()
-prior = json.loads((ROOT / 'site/archive/v1.11.0/results.json').read_text())
+prior = json.loads((ROOT / 'site/archive/v1.12.0/results.json').read_text())
 for original in prior['runs']:
     current = dict(next(r for r in data['runs'] if r['id'] == original['id']))
     assert current == original, 'Previously published evidence changed'
 assert data['supplementary_runs'] == prior['supplementary_runs']
-old_receipts = json.loads((ROOT / 'site/archive/v1.11.0/EVALUATION_R4.json').read_text())
-assert receipts['jobs'][:228] == old_receipts['jobs'], 'Previously published scoring receipts changed'
+old_receipts = json.loads((ROOT / 'site/archive/v1.12.0/EVALUATION_R4.json').read_text())
+assert receipts['jobs'][:234] == old_receipts['jobs'], 'Previously published scoring receipts changed'
 outcomes = Counter()
 for run in all_runs:
     assert checksums[run['source_archive']['file']] == run['source_archive']['sha256']
@@ -190,7 +192,7 @@ for path in (ROOT / 'site').rglob('*'):
         assert '/Users/' not in text and 'Bearer eyJ' not in text, path
 outcomes = Counter()
 for job in receipts['jobs']: outcomes.update(job['counts'])
-assert set(outcomes) == {'passed', 'failed', 'error'} and sum(outcomes.values()) == 15409, outcomes
+assert set(outcomes) == {'passed', 'failed', 'error'} and sum(outcomes.values()) == 16567, outcomes
 assert outcomes['error'] == 13
 replicate = next(r for r in data['runs'] if r['id'] == 'opus55-xhigh-02')
 assert [s['passed'] for s in replicate['releases']] == [30, 47, 64, 79, 105]
@@ -216,7 +218,7 @@ for identifier, scores, histories, production, tests, dated, common in (
     assert abs(run['usage']['api_equivalent_usd'] - dated) < 1e-8
     assert abs(data['comparable_costs'][identifier]['api_equivalent_usd'] - common) < 1e-8
 assert set(data['comparable_costs']) == ({f'deepseek41-high-0{n}' for n in (1, 2, 3)} |
-    {r['id'] for r in all_runs if r['model'] == 'gpt-6.1-terra'})
+    {r['id'] for r in all_runs if r['model'] in ('gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.3-astra')})
 for run in all_runs:
     if run['id'] not in data['comparable_costs']:
         continue
@@ -227,12 +229,17 @@ for run in all_runs:
                 expected_cost += ((b.get('input_tokens', 0) - b.get('cached_input_tokens', 0) + b.get('cached_input_tokens', 0) * .05) *
                     (2 if kind == 'long' else 1) + b.get('output_tokens', 0) * 5 * (1.5 if kind == 'long' else 1)) / 1e6
         assert abs(expected_cost - run['usage']['api_equivalent_usd']) < 1e-8
-    else:
+    elif run['model'].startswith('deepseek/'):
         expected_cost = (run['usage']['input_tokens'] * .08 + run['usage']['output_tokens'] * .80) / 1e6
+    else:
+        u = run['usage']
+        assert u['long_requests'] == 0
+        expected_cost = ((u['input_tokens'] - u['cached_input_tokens']) * 8 +
+                         u['cached_input_tokens'] * .40 + u['output_tokens'] * 40) / 1e6
     comparison = data['comparable_costs'][run['id']]
     assert abs(comparison['api_equivalent_usd'] - expected_cost) < 1e-8
     assert abs(sum(comparison['releases']) - expected_cost) < 1e-8
-assert len(checksums) == 40
+assert len(checksums) == 43
 neon = next(r for r in data['runs'] if r['id'] == 'neon-xhigh-01')
 assert neon['agy_cli_version'] == '1.5.12' and neon['independent_fresh_m1']
 assert neon['effort'] == 'xhigh' and neon['completion_nudges'] == 0
@@ -321,4 +328,21 @@ for n, final, history in ((1,102,15),(2,112,20),(3,109,20)):
         assert jobs[s['initial_evaluation_lane'],'api',s['release']]['summary_sha256']==s['initial_summary_sha256']
         for key in ('input_tokens','cached_input_tokens','output_tokens','reasoning_output_tokens','requests','api_equivalent_usd'):
             assert abs(s['initial_usage'][key]+s['additional_usage'][key]-s['usage'][key])<1e-7
-print(f'Verified {len(manifest["sha256"])} source hashes, 35 headline runs, 3 supplementary paired branches, 15409 outcomes, 234 unique scoring receipts, preserved errors, provenance, code, timing and prices.')
+astra_rates = data['pricing']['astra63']
+for tier in ('short', 'long'):
+    assert all(astra_rates[tier][k] == data['pricing']['astra62'][tier][k]
+               for k in ('uncached_input', 'cached_input', 'output'))
+assert astra_rates['long_context_above_input_tokens'] == 272000
+for run in data['runs']:
+    if run['model'] in ('gpt-6.2-astra', 'gpt-6.3-astra'):
+        assert run['usage']['long_requests'] == 0
+        assert data['comparable_costs'][run['id']]['api_equivalent_usd'] == run['usage']['api_equivalent_usd']
+for n, m4, prod, test, usd in (
+        (1, 82, 7687, 1986, 15.8795104), (2, 84, 7888, 1508, 17.1150816), (3, 81, 7305, 2283, 13.7998032)):
+    run = next(r for r in data['runs'] if r['id'] == f'astra63-low-{n:02}')
+    assert (run['model'], run['effort'], run['codex_cli_version']) == ('gpt-6.3-astra', 'low', '0.177.1')
+    assert [s['passed'] for s in run['releases']] == [32, 49, 69, m4, run['passed']]
+    assert run['retained_passed'] == 18 and run['independent_fresh_m1'] and not run['completion_nudges']
+    assert (run['code']['production'], run['code']['test']) == (prod, test)
+    assert abs(run['usage']['api_equivalent_usd'] - usd) < 1e-7
+print(f'Verified {len(manifest["sha256"])} source hashes, 38 headline runs, 3 supplementary paired branches, 16567 outcomes, 252 unique scoring receipts, preserved errors, provenance, code, timing and prices.')

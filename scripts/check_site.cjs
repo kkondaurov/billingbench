@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
-const runCount = 35;
+const runCount = 38;
 
 async function checkCachedVisit(browser, root) {
   const html = fs.readFileSync(path.join(root, "site/index.html"), "utf8");
@@ -106,7 +106,7 @@ async function checkCachedVisit(browser, root) {
           expected,
         runCount,
       );
-      assert.equal(await page.locator("#summary-body tr").count(), 14);
+      assert.equal(await page.locator("#summary-body tr").count(), 15);
       assert.equal(await page.locator("#code-body tr").count(), runCount);
       assert.equal(await page.locator("#timing-body tr").count(), runCount);
       assert.equal(await page.locator("#release-body tr").count(), runCount);
@@ -118,6 +118,11 @@ async function checkCachedVisit(browser, root) {
       const astra62 = page.locator("#summary-body tr").filter({hasText:"GPT-6.2 Astra"});
       assert.equal(await astra62.count(), 1);
       assert.match(await astra62.innerText(), /119\.0.*117–121.*19\.0.*1h 57m.*\$24\.82.*9,276.*1,364/s);
+      const astra63 = page.locator("#summary-body tr").filter({hasText:"GPT-6.3 Astra"});
+      assert.equal(await astra63.count(), 1);
+      assert.match(await astra63.innerText(), /117\.7.*116–120.*18\.0.*0h 54m.*\$15\.60.*7,687.*1,986/s);
+      assert.equal(await page.locator("#astra-compare-body tr").count(), 6);
+      assert.match(await page.locator("#astra-compare-body").innerText(), /119\.0.*117\.7.*1h 57m.*0h 54m.*\$24\.82.*\$15\.60.*9,276.*7,687.*1,364.*1,986/s);
       const neon = page.locator("#summary-body tr").filter({hasText:"Gemini 4 Neon"});
       assert.equal(await neon.count(), 1);
       assert.match(await neon.innerText(), /111.*19.*4h 49m.*\$64\.62.*44,331.*12,964/s);
@@ -270,7 +275,7 @@ async function checkCachedVisit(browser, root) {
             ),
         );
         colors.forEach((color) => assert.equal(color.size, 1));
-        assert.equal(new Set(colors.map((color) => [...color][0])).size, 12);
+        assert.equal(new Set(colors.map((color) => [...color][0])).size, 13);
         const outside = await page
           .locator("#comparison-chart text")
           .evaluateAll((nodes) => {
@@ -330,7 +335,7 @@ async function checkCachedVisit(browser, root) {
       await page.close();
     }
     console.log(
-      `PASS: desktop/tablet/mobile, ${runCount} labeled runs, paired Terra protocols, both cost bases, no overlapping labels or markers, twelve model colors, zero-based chart axes and tooltips, run expansion, dark mode, no overflow or JS errors.`,
+      `PASS: desktop/tablet/mobile, ${runCount} labeled runs, Astra comparison, paired Terra protocols, both cost bases, no overlapping labels or markers, thirteen model colors, zero-based chart axes and tooltips, run expansion, dark mode, no overflow or JS errors.`,
     );
     fs.writeFileSync(path.join(out, "../site-check.json"), JSON.stringify({
       passed: true,

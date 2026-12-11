@@ -24,6 +24,7 @@ const median = (values) => {
 const models = {
   "gpt-6-astra": { name: "GPT-6 Astra", short: "Astra", color: "astra" },
   "gpt-6.2-astra": { name: "GPT-6.2 Astra", short: "Astra 6.2", color: "astra62" },
+  "gpt-6.3-astra": { name: "GPT-6.3 Astra", short: "Astra 6.3", color: "astra63" },
   "gemini-4-neon-xhigh": { name: "Gemini 4 Neon", short: "Neon", color: "neon" },
   "gemini-4-carbon-high": { name: "Gemini 4 Carbon", short: "Carbon", color: "carbon" },
   "amazon/ergo-1.0": { name: "Amazon Ergo 1.0", short: "Ergo", color: "ergo" },
@@ -46,7 +47,7 @@ const escapeHTML = (value) =>
         c
       ],
   );
-const groups = ["astra62-low", "carbon-high", "neon-xhigh", "astra-low", "sol61-xhigh", "sol62-xhigh", "terra61-max", "opus55-xhigh", "terra61-assisted-xhigh", "sol6-xhigh", "ergo-xhigh", "deepseek41-high", "luna6-xhigh", "terra61-strict-xhigh"]
+const groups = ["astra63-low", "astra62-low", "carbon-high", "neon-xhigh", "astra-low", "sol61-xhigh", "sol62-xhigh", "terra61-max", "opus55-xhigh", "terra61-assisted-xhigh", "sol6-xhigh", "ergo-xhigh", "deepseek41-high", "luna6-xhigh", "terra61-strict-xhigh"]
   .filter((id) => runs.some((r) => r.id.startsWith(id + "-"))).map(
   (id) => {
     const sample = runs.filter((r) => r.id.startsWith(id + "-"));
@@ -67,10 +68,29 @@ const observedRange = (values, format = String) =>
     : '<span class="range">single run</span>';
 const groupName = (g) =>
   `${g.model} <span class="secondary">${g.effort} effort</span>`;
+function renderAstraComparison() {
+  const cohorts = ["astra62-low", "astra63-low"].map((id) => groups.find((g) => g.id === id).runs);
+  const metrics = [
+    ["M5 API / 123", (r) => r.passed, (n) => n.toFixed(1), mean],
+    ["Histories / 20", (r) => r.retained_passed, (n) => n.toFixed(1), mean],
+    ["Implementation", (r) => r.seconds, time, mean],
+    ["API-equivalent cost", (r) => data.comparable_costs[r.id].api_equivalent_usd, money, mean],
+    ["Production LOC", (r) => r.code.production, number, median],
+    ["Test LOC", (r) => r.code.test, number, median],
+  ];
+  $("astra-compare-body").innerHTML = metrics.map(([label, value, format, center]) =>
+    `<tr><th scope="row">${label}</th>${cohorts.map((runs) => {
+      const values = runs.map(value);
+      return `<td><strong>${format(center(values))}</strong>${observedRange(values, format)}</td>`;
+    }).join("")}</tr>`,
+  ).join("");
+}
+renderAstraComparison();
+
 function renderTables() {
 const opened = [...document.querySelectorAll(".run-detail")].map((d) => d.open);
 $("cost-note").textContent = $("cost-basis").value === "common"
-  ? "Terra max and xhigh use one Standard quote verified 8 November: $1 uncached input / $0.05 cached input / $5 output per million, with per-request long-context tiers. Their dated rates match. DeepSeek uses its common Reka quote from 24 October; other models retain dated rates. API equivalents, not bills."
+  ? "Astra 6.2 and 6.3 use matching Standard rates, as do Terra max and xhigh. DeepSeek uses its common Reka quote from 24 October; other models retain dated rates. API equivalents, not bills."
   : "Costs use archived run-start rates. Terra's max and xhigh rates are identical. DeepSeek prices changed between runs and during run 2, whose exact billed cost is uncertain. API equivalents, not bills.";
 $("summary-body").innerHTML = groups
   .map(
@@ -151,7 +171,7 @@ function drawChart() {
   tooltip.hidden = true;
   const width = Math.round(host.getBoundingClientRect().width),
     mobile = width < 700;
-  const height = width < 360 ? 990 : mobile ? 790 : 540;
+  const height = width < 360 ? 1160 : mobile ? 790 : 540;
   svg.style.height = `${height}px`;
   const margin = {
     left: mobile ? 43 : 58,
@@ -414,6 +434,7 @@ function drawChart() {
           [-1, 1],
       ];
       const distances = [10, 12, 24, 40, 60, 85, 110, 150, 180, 220, 260];
+      if (width < 360) distances.push(300, 360);
       if (width < 900) {
         directions.push([-.5, -1], [.5, -1], [-.5, 1], [.5, 1]);
         directions.push([-1, -.5], [1, -.5], [-1, .5], [1, .5]);
