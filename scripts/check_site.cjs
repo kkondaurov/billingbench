@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
-const runCount = 41;
+const runCount = 44;
 
 async function checkCachedVisit(browser, root) {
   const html = fs.readFileSync(path.join(root, "site/index.html"), "utf8");
@@ -106,7 +106,7 @@ async function checkCachedVisit(browser, root) {
           expected,
         runCount,
       );
-      assert.equal(await page.locator("#summary-body tr").count(), 16);
+      assert.equal(await page.locator("#summary-body tr").count(), 17);
       assert.equal(await page.locator("#code-body tr").count(), runCount);
       assert.equal(await page.locator("#timing-body tr").count(), runCount);
       assert.equal(await page.locator("#release-body tr").count(), runCount);
@@ -125,7 +125,14 @@ async function checkCachedVisit(browser, root) {
       const medium = page.locator("#summary-body tr").filter({hasText:/GPT-6\.3 Astra\s+medium/});
       assert.equal(await medium.count(), 1);
       assert.match(await medium.innerText(), /120\.3.*119–121.*17\.3.*1h 03m.*\$18\.34.*7,928.*2,226/s);
-      assert.match(await page.locator("#astra-compare-body").innerText(), /117\.7.*120\.3.*0h 54m.*1h 03m.*\$15\.60.*\$18\.34.*7,687.*7,928.*1,986.*2,226/s);
+      const high = page.locator("#summary-body tr").filter({hasText:/GPT-6\.3 Astra\s+high/});
+      assert.equal(await high.count(), 1);
+      assert.match(await high.innerText(), /118\.0.*113–122.*18\.7.*1h 21m.*\$24\.16.*9,343.*3,083/s);
+      assert.match(await page.locator("#astra-compare-body").innerText(), /117\.7.*120\.3.*118\.0.*0h 54m.*1h 03m.*1h 21m.*\$15\.60.*\$18\.34.*\$24\.16.*7,687.*7,928.*9,343.*1,986.*2,226.*3,083/s);
+      assert(await page.locator("#astra-comparison .table-scroll")
+        .evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
+      assert.match(await page.locator("#release-body tr").filter({hasText:"Astra 6.3 high #1"}).textContent(),
+        /33\/34.*50\/51.*70\/71.*86\/87.*122\/123/s);
       assert.match(await page.locator("#release-body tr").filter({hasText:"Astra 6.3 medium #2"}).textContent(),
         /34\/34.*51\/51.*71\/71.*86\/87.*121\/123/s);
       const neon = page.locator("#summary-body tr").filter({hasText:"Gemini 4 Neon"});

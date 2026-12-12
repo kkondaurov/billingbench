@@ -47,7 +47,7 @@ const escapeHTML = (value) =>
         c
       ],
   );
-const groups = ["astra63-medium", "astra63-low", "astra62-low", "carbon-high", "neon-xhigh", "astra-low", "sol61-xhigh", "sol62-xhigh", "terra61-max", "opus55-xhigh", "terra61-assisted-xhigh", "sol6-xhigh", "ergo-xhigh", "deepseek41-high", "luna6-xhigh", "terra61-strict-xhigh"]
+const groups = ["astra63-high", "astra63-medium", "astra63-low", "astra62-low", "carbon-high", "neon-xhigh", "astra-low", "sol61-xhigh", "sol62-xhigh", "terra61-max", "opus55-xhigh", "terra61-assisted-xhigh", "sol6-xhigh", "ergo-xhigh", "deepseek41-high", "luna6-xhigh", "terra61-strict-xhigh"]
   .filter((id) => runs.some((r) => r.id.startsWith(id + "-"))).map(
   (id) => {
     const sample = runs.filter((r) => r.id.startsWith(id + "-"));
@@ -69,7 +69,7 @@ const observedRange = (values, format = String) =>
 const groupName = (g) =>
   `${g.model} <span class="secondary">${g.effort} effort</span>`;
 function renderAstraComparison() {
-  const cohorts = ["astra63-low", "astra63-medium"].map((id) => groups.find((g) => g.id === id).runs);
+  const cohorts = ["astra63-low", "astra63-medium", "astra63-high"].map((id) => groups.find((g) => g.id === id).runs);
   const metrics = [
     ["M5 API / 123", (r) => r.passed, (n) => n.toFixed(1), mean],
     ["Histories / 20", (r) => r.retained_passed, (n) => n.toFixed(1), mean],
@@ -90,7 +90,7 @@ renderAstraComparison();
 function renderTables() {
 const opened = [...document.querySelectorAll(".run-detail")].map((d) => d.open);
 $("cost-note").textContent = $("cost-basis").value === "common"
-  ? "Astra 6.3 low and medium share Standard rates with Astra 6.2. Terra max and xhigh use matching rates. DeepSeek uses its common Reka quote from 24 October; other models retain dated rates. API equivalents, not bills."
+  ? "All Astra 6.3 efforts share Standard rates with Astra 6.2. Terra max and xhigh use matching rates. DeepSeek uses its common Reka quote from 24 October; other models retain dated rates. API equivalents, not bills."
   : "Costs use archived run-start rates. Terra's max and xhigh rates are identical. DeepSeek prices changed between runs and during run 2, whose exact billed cost is uncertain. API equivalents, not bills.";
 $("summary-body").innerHTML = groups
   .map(
@@ -171,7 +171,7 @@ function drawChart() {
   tooltip.hidden = true;
   const width = Math.round(host.getBoundingClientRect().width),
     mobile = width < 700;
-  const height = width < 360 ? 1160 : mobile ? 790 : 540;
+  const height = width < 360 ? 1280 : mobile ? 900 : 650;
   svg.style.height = `${height}px`;
   const margin = {
     left: mobile ? 43 : 58,
@@ -422,7 +422,48 @@ function drawChart() {
         name.append(title, sample);
         measured = name.getBBox();
       }
-      const candidates = [];
+      let best;
+      const left = margin.left + 5;
+      const right = width - measured.width - 4;
+      const top = margin.top + 5;
+      const bottom = height - margin.bottom - measured.height - 5;
+      const consider = (x, y) => {
+        const box = {
+          x: Math.max(left, Math.min(right, x)),
+          y: Math.max(top, Math.min(bottom, y)),
+          width: measured.width,
+          height: measured.height,
+        };
+        const overlapsCount =
+          boxes.filter((b) => overlaps(box, b)).length +
+          points.filter((p) => overlaps(box, {
+            x: p.cx - 7, y: p.cy - 7, width: 14, height: 14,
+          }, 2)).length;
+        if (best && overlapsCount > best.overlapsCount) return;
+        const nearX = Math.max(box.x, Math.min(cx, box.x + box.width));
+        const nearY = Math.max(box.y, Math.min(cy, box.y + box.height));
+        const labelDistance = Math.hypot(cx - nearX, cy - nearY);
+        const line = {
+          x1: cx + ((nearX - cx) * 8) / Math.max(1, labelDistance),
+          y1: cy + ((nearY - cy) * 8) / Math.max(1, labelDistance),
+          x2: nearX,
+          y2: nearY,
+        };
+        let conflicts = connectors.filter((c) => crossesBox(c, box)).length;
+        if (labelDistance > 0) {
+          conflicts += boxes.filter((b) => crossesBox(line, b)).length;
+          conflicts += points.filter(
+            (p) => p.run.id !== run.id && crossesBox(line, {
+              x: p.cx - 6, y: p.cy - 6, width: 12, height: 12,
+            }, 1),
+          ).length;
+          conflicts += connectors.filter((c) => crossesLine(line, c)).length;
+        }
+        const score = conflicts * 10000 + labelDistance;
+        if (!best || overlapsCount < best.overlapsCount || score < best.score) {
+          best = { box, nearY, line, distance: labelDistance, overlapsCount, score };
+        }
+      };
       const directions = [
           [1, 0],
           [-1, 0],
@@ -433,84 +474,25 @@ function drawChart() {
           [1, 1],
           [-1, 1],
       ];
-      const distances = [10, 12, 24, 40, 60, 85, 110, 150, 180, 220, 260];
-      if (width < 360) distances.push(300, 360);
+      const distances = [10, 12, 24, 40, 60, 85, 110, 150, 180, 220, 260, 300, 360];
       if (width < 900) {
         directions.push([-.5, -1], [.5, -1], [-.5, 1], [.5, 1]);
         directions.push([-1, -.5], [1, -.5], [-1, .5], [1, .5]);
       }
       for (const distance of distances) {
         for (const [dx, dy] of directions) {
-          const box = {
-            x: Math.max(
-              margin.left + 5,
-              Math.min(
-                width - measured.width - 4,
-                cx +
-                  dx * distance -
-                  (dx < 0 ? measured.width : dx === 0 ? measured.width / 2 : 0),
-              ),
-            ),
-            y: Math.max(
-              margin.top + 5,
-              Math.min(
-                height - margin.bottom - measured.height - 5,
-                cy +
-                  dy * distance -
-                  (dy < 0
-                    ? measured.height
-                    : dy === 0
-                      ? measured.height / 2
-                      : 0),
-              ),
-            ),
-            width: measured.width,
-            height: measured.height,
-          };
-          let conflicts =
-            boxes.filter((b) => overlaps(box, b)).length +
-            points.filter((p) =>
-              overlaps(
-                box,
-                { x: p.cx - 7, y: p.cy - 7, width: 14, height: 14 },
-                2,
-              ),
-            ).length;
-          conflicts *= 100;
-          const nearX = Math.max(box.x, Math.min(cx, box.x + box.width));
-          const nearY = Math.max(box.y, Math.min(cy, box.y + box.height));
-          const labelDistance = Math.hypot(cx - nearX, cy - nearY);
-          const line = {
-            x1: cx + ((nearX - cx) * 8) / Math.max(1, labelDistance),
-            y1: cy + ((nearY - cy) * 8) / Math.max(1, labelDistance),
-            x2: nearX,
-            y2: nearY,
-          };
-          conflicts += connectors.filter((c) => crossesBox(c, box)).length;
-          if (labelDistance > 0) {
-            conflicts += boxes.filter((b) => crossesBox(line, b)).length;
-            conflicts += points.filter(
-              (p) =>
-                p.run.id !== run.id &&
-                crossesBox(
-                  line,
-                  { x: p.cx - 6, y: p.cy - 6, width: 12, height: 12 },
-                  1,
-                ),
-            ).length;
-            conflicts += connectors.filter((c) => crossesLine(line, c)).length;
-          }
-          candidates.push({
-            box,
-            nearX,
-            nearY,
-            line,
-            distance: labelDistance,
-            score: conflicts * 10000 + labelDistance,
-          });
+          consider(cx + dx * distance -
+            (dx < 0 ? measured.width : dx === 0 ? measured.width / 2 : 0),
+          cy + dy * distance -
+            (dy < 0 ? measured.height : dy === 0 ? measured.height / 2 : 0));
         }
       }
-      const best = candidates.sort((a, b) => a.score - b.score)[0];
+      // Dense clusters can exhaust nearby positions on narrow screens.
+      if (best.overlapsCount) {
+        for (let y = top; y <= bottom + 12; y += 12) {
+          for (let x = left; x <= right + 12; x += 12) consider(x, y);
+        }
+      }
       boxes.push(best.box);
       name.setAttribute("x", best.box.x - measured.x);
       name.setAttribute("y", best.box.y - measured.y);

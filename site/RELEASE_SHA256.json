@@ -40,9 +40,12 @@
   "astra63-medium-01-m5-source.tar.gz": "32209883763c6d83fc8e482cfc37275467d5d33cef0f589b3dd126853b7afcf1",
   "astra63-medium-02-m5-source.tar.gz": "dc8c67354b6eac9efe75c2a9dbfa31ca1492d41178f7933f34c950ef91aaa0fa",
   "astra63-medium-03-m5-source.tar.gz": "d03fff5c0deefea561a78f7b99dd394c0ad66c13bd8f750b4c1d08d472d480ef",
+  "astra63-high-01-m5-source.tar.gz": "db217930d4ca0fb858e3e6d367afca82cb40550a916ed59148a9476651acee92",
+  "astra63-high-02-m5-source.tar.gz": "86ff602c7882bbbd463a11f6091147c002c7c4c41b559064998d26ab779f6c91",
+  "astra63-high-03-m5-source.tar.gz": "3c983ef6274b2209a3462790496080c88aae053ef8e80627a867bd675984f1ce",
   "terra61-m1-assisted-xhigh-01-m5-source.tar.gz": "98911784b39b19ec5dbffcffd33d65acd7318f9c25211a9158d59896b81b1a69",
   "terra61-m1-assisted-xhigh-02-m5-source.tar.gz": "98d3e2ce3a559d81263441869e473a638eff622517fb93a726ea65f170533b2d",
   "terra61-m1-assisted-xhigh-03-m5-source.tar.gz": "7788d0ec171cb52ab20f8f6c562ef2555438a131245169b64d0e8aaaac77b390",
-  "results.json": "2118b852351667fbe036471fd4484396d3d65babe2d6456b359c81d1e09b929b",
-  "EVALUATION_R4.json": "793ae228cf384ec7100f08ee26c3d36472053d3d1cc3c752da322dc648088796"
+  "results.json": "15b7b0fff6dcb8105429e04cb63f3bf1c6807c8d4071ea2e436219f3ff375e0d",
+  "EVALUATION_R4.json": "f7f7511afd2798fc5f5d44900a739a026c34d8698b7faf13a1906ae96f6c1cc5"
 }

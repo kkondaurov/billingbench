@@ -544,6 +544,16 @@ footer {
     scroll-behavior: auto;
   }
 }
+@media (max-width: 520px) {
+  #astra-comparison table {
+    table-layout: fixed;
+  }
+  #astra-comparison :is(th, td) {
+    padding: 8px 5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
 @media print {
   .topbar nav,
   .select-label {

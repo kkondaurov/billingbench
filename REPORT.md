@@ -1,6 +1,34 @@
-# Billing Bench v1.14.0: Results
+# Billing Bench v1.15.0: Results
 
-## Astra 6.3 low vs. medium
+## Astra 6.3 high vs. low and medium
+
+12 December 2026. Three fresh high-effort runs on the same Codex CLI 0.177.1,
+candidate and scoring images, and frozen R4 evaluator as low and medium.
+Fresh conversations and runtimes for all five releases; no completion nudges.
+
+| High run | M1 /34 | M2 /51 | M3 /71 | M4 /87 | M5 /123 | Histories /20 | Time | API cost | Prod. LOC | Test LOC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| #1 | 33 | 50 | 70 | 86 | 122 | 18 | 80.1 min | $23.38 | 9,041 | 3,083 |
+| #2 | 32 | 49 | 69 | 83 | 113 | 19 | 81.0 min | $25.80 | 9,408 | 3,243 |
+| #3 | 33 | 50 | 70 | 84 | 119 | 19 | 83.2 min | $23.30 | 9,343 | 2,953 |
+
+| Effort | Mean M5 /123 | Observed M5 range | Mean histories /20 | Mean time | Mean API cost | Median prod. LOC | Median test LOC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Low | 117.7 | 116–120 | 18.0 | 53.5 min | $15.60 | 7,687 | 1,986 |
+| Medium | 120.3 | 119–121 | 17.3 | 63.3 min | $18.34 | 7,928 | 2,226 |
+| High | 118.0 | 113–122 | 18.7 | 81.4 min | $24.16 | 9,343 | 3,083 |
+
+High set the best single-run API score, but medium had the highest mean.
+High took 29% longer and cost 32% more than medium, with better retained
+histories on average. These ranges reflect three observations per effort.
+All used the same [OpenAI Standard rates](https://developers.openai.com/api/docs/models/gpt-6.3-astra).
+Costs price archived requests, not subscription charges. Concurrent runs shared
+a host within each cohort; no contention adjustment is applied.
+
+All 18 additional jobs completed without case errors. The comparison now
+has 44 headline rows, 288 scoring jobs, and 18,883 scenario outcomes.
+
+## Astra 6.3 low vs. medium (v1.14.0)
 
 11 December 2026. Three fresh runs per effort on the same Codex CLI 0.177.1,
 candidate and scoring images, and frozen R4 evaluator. Fresh conversation and

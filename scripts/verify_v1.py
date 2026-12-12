@@ -46,8 +46,8 @@ assert set(c.milestone for c in SELECTED.values()) == {1, 2, 3, 4, 5}
 data = json.loads((ROOT / 'site/results.json').read_text())
 script = (ROOT / 'site/data.js').read_text()
 assert json.loads(script.removeprefix('window.BILLING_RESULTS = ').rstrip(';\n')) == data
-assert (data['version'], data['evaluator'], data['protocol']) == ('1.14.0', 'R4', 'fresh-session-per-release')
-assert data['qualification']['jobs'] == 270 and data['qualification']['evaluator_exceptions'] == 13
+assert (data['version'], data['evaluator'], data['protocol']) == ('1.15.0', 'R4', 'fresh-session-per-release')
+assert data['qualification']['jobs'] == 288 and data['qualification']['evaluator_exceptions'] == 13
 assert data['qualification']['execution_failures'] == 0
 expected = {'astra-low-01': 110, 'astra-low-02': 117, 'astra-low-03': 105,
             'sol6-xhigh-01': 88, 'sol6-xhigh-02': 78, 'sol6-xhigh-03': 71,
@@ -67,6 +67,8 @@ for n, score in enumerate((117, 120, 116), 1):
     expected[f'astra63-low-{n:02}'] = score
 for n, score in enumerate((119, 121, 121), 1):
     expected[f'astra63-medium-{n:02}'] = score
+for n, score in enumerate((122, 113, 119), 1):
+    expected[f'astra63-high-{n:02}'] = score
 expected['neon-xhigh-01'] = 111
 expected['carbon-high-01'] = 118
 expected['ergo-xhigh-01'] = 51
@@ -74,10 +76,10 @@ assert set(r['id'] for r in data['runs']) == set(expected)
 all_runs = data['runs'] + data['supplementary_runs']
 for n, score in enumerate((37,43,35),1): expected[f'terra61-m1-assisted-xhigh-{n:02}'] = score
 receipts = json.loads((ROOT / 'site/EVALUATION_R4.json').read_text())
-assert (receipts['version'], receipts['evaluator']) == ('1.14.0', 'R4')
+assert (receipts['version'], receipts['evaluator']) == ('1.15.0', 'R4')
 assert receipts['source_manifest_sha256'] == hashlib.sha256((package / 'SOURCE_MANIFEST.json').read_bytes()).hexdigest()
 jobs = {(j['lane'], j['kind'], j['milestone']): j for j in receipts['jobs']}
-assert len(jobs) == len(receipts['jobs']) == 270
+assert len(jobs) == len(receipts['jobs']) == 288
 assert set(jobs) == ({(r['id'], 'api', n) for r in data['runs'] for n in range(1,6)} |
     {(r['id'], 'retained', 5) for r in all_runs} |
     {(r['id'], 'api', n) for r in data['supplementary_runs'] for n in range(2,6)} |
@@ -85,13 +87,13 @@ assert set(jobs) == ({(r['id'], 'api', n) for r in data['runs'] for n in range(1
 checksums = json.loads((ROOT / 'site/RELEASE_SHA256.json').read_text())
 for name in ('results.json', 'EVALUATION_R4.json'):
     assert checksums[name] == hashlib.sha256((ROOT / 'site' / name).read_bytes()).hexdigest()
-prior = json.loads((ROOT / 'site/archive/v1.13.0/results.json').read_text())
+prior = json.loads((ROOT / 'site/archive/v1.14.0/results.json').read_text())
 for original in prior['runs']:
     current = dict(next(r for r in data['runs'] if r['id'] == original['id']))
     assert current == original, 'Previously published evidence changed'
 assert data['supplementary_runs'] == prior['supplementary_runs']
-old_receipts = json.loads((ROOT / 'site/archive/v1.13.0/EVALUATION_R4.json').read_text())
-assert receipts['jobs'][:252] == old_receipts['jobs'], 'Previously published scoring receipts changed'
+old_receipts = json.loads((ROOT / 'site/archive/v1.14.0/EVALUATION_R4.json').read_text())
+assert receipts['jobs'][:270] == old_receipts['jobs'], 'Previously published scoring receipts changed'
 outcomes = Counter()
 for run in all_runs:
     assert checksums[run['source_archive']['file']] == run['source_archive']['sha256']
@@ -194,7 +196,7 @@ for path in (ROOT / 'site').rglob('*'):
         assert '/Users/' not in text and 'Bearer eyJ' not in text, path
 outcomes = Counter()
 for job in receipts['jobs']: outcomes.update(job['counts'])
-assert set(outcomes) == {'passed', 'failed', 'error'} and sum(outcomes.values()) == 17725, outcomes
+assert set(outcomes) == {'passed', 'failed', 'error'} and sum(outcomes.values()) == 18883, outcomes
 assert outcomes['error'] == 13
 replicate = next(r for r in data['runs'] if r['id'] == 'opus55-xhigh-02')
 assert [s['passed'] for s in replicate['releases']] == [30, 47, 64, 79, 105]
@@ -241,7 +243,7 @@ for run in all_runs:
     comparison = data['comparable_costs'][run['id']]
     assert abs(comparison['api_equivalent_usd'] - expected_cost) < 1e-8
     assert abs(sum(comparison['releases']) - expected_cost) < 1e-8
-assert len(checksums) == 46
+assert len(checksums) == 49
 neon = next(r for r in data['runs'] if r['id'] == 'neon-xhigh-01')
 assert neon['agy_cli_version'] == '1.5.12' and neon['independent_fresh_m1']
 assert neon['effort'] == 'xhigh' and neon['completion_nudges'] == 0
@@ -358,4 +360,16 @@ for n, scores, history, prod, test, usd in (
     assert run['retained_passed'] == history and run['independent_fresh_m1'] and not run['completion_nudges']
     assert (run['code']['production'], run['code']['test']) == (prod, test)
     assert abs(run['usage']['api_equivalent_usd'] - usd) < 1e-7
-print(f'Verified {len(manifest["sha256"])} source hashes, 41 headline runs, 3 supplementary paired branches, 17725 outcomes, 270 unique scoring receipts, preserved errors, provenance, code, timing and prices.')
+for n, scores, history, prod, test, seconds, usd in (
+        (1, [33, 50, 70, 86, 122], 18, 9041, 3083, 4803.40793, 23.3751712),
+        (2, [32, 49, 69, 83, 113], 19, 9408, 3243, 4860.40581, 25.804448),
+        (3, [33, 50, 70, 84, 119], 19, 9343, 2953, 4991.19930, 23.298864)):
+    run = next(r for r in data['runs'] if r['id'] == f'astra63-high-{n:02}')
+    assert (run['model'], run['effort'], run['codex_cli_version']) == ('gpt-6.3-astra', 'high', '0.177.1')
+    assert run['runtime'] == next(r for r in data['runs'] if r['id'] == 'astra63-low-01')['runtime']
+    assert [s['passed'] for s in run['releases']] == scores
+    assert run['retained_passed'] == history and run['independent_fresh_m1'] and not run['completion_nudges']
+    assert (run['code']['production'], run['code']['test']) == (prod, test)
+    assert abs(run['seconds'] - seconds) < .001
+    assert abs(run['usage']['api_equivalent_usd'] - usd) < 1e-7
+print(f'Verified {len(manifest["sha256"])} source hashes, 44 headline runs, 3 supplementary paired branches, 18883 outcomes, 288 unique scoring receipts, preserved errors, provenance, code, timing and prices.')
