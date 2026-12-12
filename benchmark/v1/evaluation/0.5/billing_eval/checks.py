@@ -168,6 +168,46 @@ def customer_documents(documents, expected, label="documents by debtor"):
         equal(sum(i["amount_minor"] for i in doc["items"]), doc["total_minor"], label + " item sum")
 
 
+def transfer_ancestry(left, right, by_id):
+    """Members may each correct their own side of a prior joint transfer."""
+    seen = set()
+    while True:
+        refs = left.get("corrects_ids"), right.get("corrects_ids")
+        if not all(isinstance(ids, list) and all(isinstance(i, str) and i for i in ids)
+                   for ids in refs):
+            return False
+        if sorted(refs[0]) == sorted(refs[1]):
+            return True
+        if len(refs[0]) != 1 or len(refs[1]) != 1:
+            return False
+        seen.update((left["id"], right["id"]))
+        a, b = (by_id.get(ids[0]) for ids in refs)
+        if not a or not b or a["id"] in seen or b["id"] in seen:
+            return False
+        if any(old["kind"] != "position_transfer" or old["scope_key"] != new["scope_key"]
+               or old.get("source") != new["source"] or old["currency"] != new["currency"]
+               or old["posting_date"] > new["posting_date"]
+               for old, new in ((a, left), (b, right))):
+            return False
+        if (not a["amount_minor"] or a["amount_minor"] != -b["amount_minor"]
+                or a["economic_date"] != b["economic_date"] or a["posting_date"] != b["posting_date"]
+                or bool(a["legs"]) == bool(b["legs"])):
+            return False
+        journal = a if a["legs"] else b
+        if not joint_legs(a, b, journal):
+            return False
+        left, right = a, b
+
+
+def joint_legs(left, right, journal):
+    return (all(l.get('scope_key') in (left['scope_key'], right['scope_key'])
+                and l.get('function') in ('contract_position', 'contract_asset', 'deferred')
+                for l in journal['legs'])
+            and all(sum(l['debit_minor'] - l['credit_minor'] for l in journal['legs']
+                        if l.get('scope_key') == member['scope_key']) == -member['amount_minor']
+                    for member in (left, right)))
+
+
 def effect_integrity(rows):
     ids = []
     for row in rows:
@@ -187,6 +227,7 @@ def effect_integrity(rows):
         equal(sum(l["debit_minor"] for l in row["legs"]),
               sum(l["credit_minor"] for l in row["legs"]), "individual effect balances")
     equal(len(ids), len(set(ids)), "duplicate logical effects")
+    by_id = {r["id"]: r for r in rows}
     paired_journals = set()
     for row in rows:
         if row["legs"] or row["amount_minor"] == 0:
@@ -200,14 +241,8 @@ def effect_integrity(rows):
                  and p['id'] not in paired_journals and p['scope_key'] != row['scope_key']
                  and p['amount_minor'] == -row['amount_minor']
                  and all(p.get(k) == row.get(k) for k in
-                         ("source", "economic_date", "posting_date", "currency", "corrects_ids"))]
-        peers = [p for p in peers
-                 if all(l.get('scope_key') in (row['scope_key'], p['scope_key'])
-                        and l.get('function') in ('contract_position', 'contract_asset', 'deferred')
-                        for l in p['legs'])
-                 and all(sum(l['debit_minor'] - l['credit_minor'] for l in p['legs']
-                             if l.get('scope_key') == member['scope_key']) == -member['amount_minor']
-                         for member in (row, p))]
+                         ("source", "economic_date", "posting_date", "currency"))
+                 and joint_legs(row, p, p) and transfer_ancestry(row, p, by_id)]
         require(peers, 'legless transfer needs an unused opposite scoped journal')
         paired_journals.add(sorted(peers, key=lambda p: p['id'])[0]['id'])
     for row in rows:

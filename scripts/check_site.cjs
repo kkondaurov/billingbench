@@ -80,6 +80,7 @@ async function checkCachedVisit(browser, root) {
 
 (async () => {
   const root = path.resolve(__dirname, "..");
+  const results = JSON.parse(fs.readFileSync(path.join(root, "site/results.json")));
   const out = path.join(root, ".runs/site-check/screenshots");
   fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({
@@ -112,51 +113,50 @@ async function checkCachedVisit(browser, root) {
       assert.equal(await page.locator("#release-body tr").count(), runCount);
       assert.equal(await page.locator("#terra-nudge-body tr").count(), 15);
       assert.equal(await page.locator("#terra-intermediate-body tr").count(), 3);
-      const sol62 = page.locator("#summary-body tr").filter({hasText:"GPT-6.2 Sol"});
-      assert.equal(await sol62.count(), 1);
-      assert.match(await sol62.innerText(), /107\.0.*104–110.*17\.7.*2h 24m.*\$10\.65.*14,622.*3,906/s);
-      const astra62 = page.locator("#summary-body tr").filter({hasText:"GPT-6.2 Astra"});
-      assert.equal(await astra62.count(), 1);
-      assert.match(await astra62.innerText(), /119\.0.*117–121.*19\.0.*1h 57m.*\$24\.82.*9,276.*1,364/s);
-      const astra63 = page.locator("#summary-body tr").filter({hasText:/GPT-6\.3 Astra\s+low/});
-      assert.equal(await astra63.count(), 1);
-      assert.match(await astra63.innerText(), /117\.7.*116–120.*18\.0.*0h 54m.*\$15\.60.*7,687.*1,986/s);
+      const table = (selector) => page.locator(selector).evaluateAll((rows) =>
+        rows.map((row) => [row.dataset.cohort || row.dataset.lane,
+          [...row.cells].map((cell) => cell.textContent.trim())]));
+      const mean = (runs, f) => (runs.reduce((sum, r) => sum + f(r), 0) / runs.length).toFixed(runs.length === 1 ? 0 : 1);
+      const summaries = await table("#summary-body tr");
+      const history = (r) => r.retained_total === 10 ? "/10 fresh only" : "/20";
+      for (const [id, cells] of summaries) {
+        const sample = results.runs.filter((r) => r.id.startsWith(id + "-"));
+        assert.equal(Number(cells[1]), sample.length);
+        assert(cells[2].startsWith(mean(sample, (r) => r.passed)));
+        assert(cells[2].includes(sample.length > 1 ?
+          Math.min(...sample.map((r) => r.passed)) + "–" + Math.max(...sample.map((r) => r.passed)) : "single run"));
+        for (const total of new Set(sample.map((r) => r.retained_total))) {
+          const subset = sample.filter((r) => r.retained_total === total);
+          assert(cells[3].includes(mean(subset, (r) => r.retained_passed) + history(subset[0])));
+        }
+      }
+      const details = new Map(await table(".run-detail tbody tr"));
+      const releases = new Map(await table("#release-body tr"));
+      for (const run of results.runs) {
+        const cells = details.get(run.id);
+        assert(cells[2].startsWith(run.passed + "/123"));
+        assert.equal(cells[3], run.retained_passed + history(run));
+        for (const stage of run.releases) {
+          const text = releases.get(run.id)[stage.release];
+          assert(text.startsWith(stage.passed == null ? "Unavailable" : stage.passed + "/" + stage.total));
+          const errors = stage.cases.filter((c) => c.status === "error").length;
+          if (errors) assert(text.includes(errors + " case errors"));
+          if (stage.length_continuations) assert(text.includes("Resumed once"));
+        }
+      }
       assert.equal(await page.locator("#astra-compare-body tr").count(), 6);
-      const medium = page.locator("#summary-body tr").filter({hasText:/GPT-6\.3 Astra\s+medium/});
-      assert.equal(await medium.count(), 1);
-      assert.match(await medium.innerText(), /120\.3.*119–121.*17\.3.*1h 03m.*\$18\.34.*7,928.*2,226/s);
-      const high = page.locator("#summary-body tr").filter({hasText:/GPT-6\.3 Astra\s+high/});
-      assert.equal(await high.count(), 1);
-      assert.match(await high.innerText(), /118\.0.*113–122.*18\.7.*1h 21m.*\$24\.16.*9,343.*3,083/s);
-      assert.match(await page.locator("#astra-compare-body").innerText(), /117\.7.*120\.3.*118\.0.*0h 54m.*1h 03m.*1h 21m.*\$15\.60.*\$18\.34.*\$24\.16.*7,687.*7,928.*9,343.*1,986.*2,226.*3,083/s);
+      const comparison = await table("#astra-compare-body tr");
+      for (const [i, effort] of ["low", "medium", "high"].entries()) {
+        const sample = results.runs.filter((r) => r.model === "gpt-6.3-astra" && r.effort === effort);
+        assert(comparison[0][1][i+1].startsWith(mean(sample, (r) => r.passed)));
+        assert(comparison[1][1][i+1].startsWith(mean(sample, (r) => r.retained_passed)));
+      }
+      assert.match(await page.locator("#astra-compare-body").innerText(), /0h 54m.*1h 03m.*1h 21m.*\$15\.60.*\$18\.34.*\$24\.16.*7,687.*7,928.*9,343.*1,986.*2,226.*3,083/s);
       assert(await page.locator("#astra-comparison .table-scroll")
         .evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
-      assert.match(await page.locator("#release-body tr").filter({hasText:"Astra 6.3 high #1"}).textContent(),
-        /33\/34.*50\/51.*70\/71.*86\/87.*122\/123/s);
-      assert.match(await page.locator("#release-body tr").filter({hasText:"Astra 6.3 medium #2"}).textContent(),
-        /34\/34.*51\/51.*71\/71.*86\/87.*121\/123/s);
-      const neon = page.locator("#summary-body tr").filter({hasText:"Gemini 4 Neon"});
-      assert.equal(await neon.count(), 1);
-      assert.match(await neon.innerText(), /111.*19.*4h 49m.*\$64\.62.*44,331.*12,964/s);
-      assert.match(await page.locator("#release-body tr").filter({hasText:"Neon xhigh"}).textContent(),
-        /29\/34.*45\/51.*64\/71.*80\/87.*111\/123/s);
-      const carbon = page.locator("#summary-body tr").filter({hasText:"Gemini 4 Carbon"});
-      assert.equal(await carbon.count(), 1);
-      assert.match(await carbon.innerText(), /118.*19.*7h 07m.*\$45\.95.*42,563.*19,145/s);
-      assert.match(await page.locator("#release-body tr").filter({hasText:"Carbon high"}).textContent(),
-        /33\/34.*49\/51.*69\/71.*83\/87.*118\/123/s);
-      const ergo = page.locator("#summary-body tr").filter({hasText:"Amazon Ergo 1.0"});
-      assert.equal(await ergo.count(), 1);
-      assert.match(await ergo.innerText(), /51.*15.*4h 19m.*\$28\.95.*30,846.*5,209/s);
-      assert.match(await page.locator("#release-body tr").filter({hasText:"Ergo xhigh"}).textContent(),
-        /15\/34.*Resumed once.*27\/51.*37\/71.*41\/87.*51\/123/s);
       assert.match(await page.locator("#usage-body tr").filter({hasText:"Ergo xhigh"}).textContent(),
         /3,436,120.*2,185,789.*1,278,196.*\$28\.95/s);
-      const terraGroups = page.locator("#summary-body tr").filter({hasText:"GPT-6.1 Terra"});
-      assert.equal(await terraGroups.count(),3);
-      assert.match(await terraGroups.nth(0).innerText(), /max.*108\.7/s);
-      assert.match(await terraGroups.nth(1).innerText(), /completion-assisted.*107\.7/s);
-      assert.match(await terraGroups.nth(2).innerText(), /strict one-turn.*1\.0/s);
+      assert.doesNotMatch(await page.locator("body").textContent(), /undefined|NaN|null\//);
       assert.equal(await page.locator("#matrix-body tr").count(), 8);
       assert(
         await page.evaluate(
@@ -309,29 +309,26 @@ async function checkCachedVisit(browser, root) {
       const sol62Detail = page.locator(".run-detail").filter({hasText:"GPT-6.2 Sol"});
       await sol62Detail.locator("summary").click();
       assert.equal(await sol62Detail.locator("tbody tr").count(), 3);
-      assert.match(await sol62Detail.locator("tbody tr").first().innerText(), /110\/123.*17\/20.*2h 19m.*\$9\.87/s);
+      assert.match(await sol62Detail.locator("tbody tr").first().innerText(), /2h 19m.*\$9\.87/s);
       const max = page.locator('.run-detail').filter({hasText:'autonomous'});
       await max.locator('summary').click();
       assert.equal(await max.locator('tbody tr').count(),3);
-      assert.match(await max.locator('tbody tr').nth(1).innerText(), /M5 declared incomplete.*101\/123.*20\/20.*3h 55m.*\$16\.73.*17,269.*8,397/s);
+      assert.match(await max.locator('tbody tr').nth(1).innerText(), /M5 declared incomplete.*3h 55m.*\$16\.73.*17,269.*8,397/s);
       const opus = page.locator(".run-detail").filter({ hasText: "Claude Opus 5.5" });
       assert.match(await opus.locator("summary").innerText(), /all 2 runs/);
       await opus.locator("summary").click();
       assert.equal(await opus.locator("tbody tr").count(), 2);
-      assert.match(await opus.locator("tbody tr").nth(1).innerText(), /105\/123.*20\/20.*3h 32m.*\$82\.21/s);
+      assert.match(await opus.locator("tbody tr").nth(1).innerText(), /3h 32m.*\$82\.21/s);
       const opusSummary = page.locator("#summary-body tr").filter({ hasText: "Claude Opus 5.5" });
       assert.match(await opusSummary.locator("td").nth(6).innerText(), /^21,610/);
       assert.match(await opusSummary.locator("td").nth(7).innerText(), /^7,756/);
       const deepseek = page.locator(".run-detail").filter({ hasText: "DeepSeek V4.1 Flash" });
       await deepseek.locator("summary").click();
       assert.equal(await deepseek.locator("tbody tr").count(), 3);
-      assert.match(await deepseek.locator("tbody tr").nth(0).innerText(), /50\/123.*3\/20.*3h 45m.*\$19\.01.*20,478.*4,745/s);
-      assert.match(await deepseek.locator("tbody tr").nth(1).innerText(), /12\/123.*2\/20.*4h 50m.*\$15\.73.*21,033.*4,743/s);
-      assert.match(await deepseek.locator("tbody tr").nth(2).innerText(), /58\/123.*4 case errors.*18\/20.*3h 06m.*\$17\.82.*25,013.*5,553/s);
+      assert.match(await deepseek.locator("tbody tr").nth(0).innerText(), /3h 45m.*\$19\.01.*20,478.*4,745/s);
+      assert.match(await deepseek.locator("tbody tr").nth(1).innerText(), /4h 50m.*\$15\.73.*21,033.*4,743/s);
+      assert.match(await deepseek.locator("tbody tr").nth(2).innerText(), /3h 06m.*\$17\.82.*25,013.*5,553/s);
       await page.getByText("Scores at every release", { exact: true }).click();
-      const deepseekReleases = page.locator("#release-body tr").filter({ hasText: "DeepSeek" });
-      assert.match(await deepseekReleases.nth(0).innerText(), /21\/34.*31\/51.*39\/71.*43\/87.*50\/123/s);
-      assert.match(await deepseekReleases.nth(2).innerText(), /21\/34.*33\/51.*2 case errors.*47\/71.*3 case errors.*47\/87.*4 case errors.*58\/123.*4 case errors/s);
       const point = page.locator("#comparison-chart [tabindex]").first();
       await point.focus();
       assert(await page.locator("#tooltip").isVisible());

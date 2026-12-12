@@ -10,8 +10,8 @@
     <meta name="color-scheme" content="light dark" />
     <title>Billing Bench v1 | Results</title>
     <link rel="stylesheet" href="style.css?v=4c765a7f74e2" />
-    <script src="data.js?v=5ce96a8940e5" defer></script>
-    <script src="report.js?v=6f0283179832" defer></script>
+    <script src="data.js?v=d1b7d846bafe" defer></script>
+    <script src="report.js?v=2b9a2403d37e" defer></script>
   </head>
   <body>
     <header class="topbar">
@@ -19,7 +19,7 @@
       <nav aria-label="Report">
         <a href="#results">Results</a><a href="#findings">Findings</a
         ><a href="#code">Code</a><a href="#method">Method</a
-        ><a href="https://github.com/kkondaurov/billingbench/tree/v1.15.0"
+        ><a href="https://github.com/kkondaurov/billingbench/tree/v1.16.0"
           >GitHub</a
         >
       </nav>
@@ -40,27 +40,7 @@
           the architecture, writes the code and tests, and carries its own
           implementation forward without feedback from the private evaluator.
         </p>
-        <p class="conclusion">
-          <strong>Astra 6.3 high set a new best of 122/123, but medium led on average.</strong>
-          Across three runs per effort, high passed 113–122 final API cases and
-          averaged 118.0, versus 120.3 for medium and 117.7 for low. High had
-          the highest retained-history mean (18.7/20) and took 81 minutes at
-          $24.16 API equivalent, versus 63 minutes and $18.34 for medium.
-          Gemini 4 Carbon high passed 118/123 API cases and 19/20 histories
-          in 7h 07m at $45.95 API equivalent, with no completion nudges.
-          Gemini 4 Neon xhigh passed 111/123 API cases and 19/20 histories
-          in one run, taking 4h 49m with an API-equivalent cost of $64.62.
-          Amazon Ergo 1.0 xhigh passed 51/123 API cases and 15/20 histories
-          in 4h 19m at $28.95, including an M1 continuation after an output limit.
-          Sol 6.2 xhigh finished at 104–110 API cases for $10.65 on average.
-          No application passed every API check.
-          DeepSeek V4.1 Flash varied widely: 12–58 API cases and 2–18 of
-          20 retained histories across three runs.
-          Terra max passed 101–114/123 without completion nudges for $16.33–$22.25.
-          Terra's original xhigh one-turn runs passed 1/123 each; completion-assisted
-          follow-ups reached 102–112/123. These are separate protocols from the
-          same three starts, not six independent samples.
-        </p>
+        <p class="conclusion" id="conclusion"></p>
       </section>
 
       <section id="astra-comparison" aria-labelledby="astra-compare-title">
@@ -80,7 +60,7 @@
           </table>
         </div>
         <p class="note">
-          All three cohorts used fresh sessions and runtimes for all five releases,
+          API costs are estimates. All three cohorts used fresh sessions and runtimes for all five releases,
           no completion nudges, the same CLI and runtime images, and
           <a href="https://developers.openai.com/api/docs/models/gpt-6.3-astra">matching Standard API rates</a>.
           Only the configured reasoning effort changed.
@@ -136,7 +116,7 @@
                 <th scope="col">Model / effort</th>
                 <th scope="col">Runs</th>
                 <th scope="col">API cases <small>of 123</small></th>
-                <th scope="col">Histories <small>of 20</small></th>
+                <th scope="col">Histories <small>passed / tested</small></th>
                 <th scope="col">Time</th>
                 <th scope="col">API cost</th>
                 <th scope="col">Prod LOC</th>
@@ -149,7 +129,7 @@
         <p class="note" id="cost-note"></p>
         <p class="note">
           API scores count complete passing scenarios, including interface and
-          accounting checks. Histories are ten paired fresh/upgrade scenarios.
+          accounting checks. Full history suites pair ten fresh starts with ten upgrades. Fresh-only scores do not measure migrations.
           Costs are standard API equivalents, not subscription charges.
           <a href="#method">Definitions and sources</a>.
         </p>
@@ -184,7 +164,7 @@
         <details class="disclosure">
           <summary>Scores at every release</summary>
           <div class="table-scroll"><table>
-            <caption>Each release adds requirements and checks. The last column removes the same two disputed checks from every final score.</caption>
+            <caption>Unavailable means the source snapshot could not be verified and no score was assigned. The last column removes the same two disputed checks from every final score.</caption>
             <thead><tr><th>Run</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th><th>R5</th><th>R5, undisputed</th></tr></thead>
             <tbody id="release-body"></tbody>
           </table></div>
@@ -196,85 +176,11 @@
           <div>
             <p class="eyebrow">02 / What the results say</p>
             <h2 id="findings-title">
-              The difficult part is preserving the past
+              What the averages hide
             </h2>
           </div>
         </div>
-        <div class="findings">
-          <article>
-            <h3>Terra max works without completion nudges</h3>
-            <p>Three independent max runs passed <strong>114, 101 and 111/123</strong>
-              API cases and <strong>20, 20 and 18/20</strong> histories, in
-              <strong>3h 55m–4h 21m</strong>, for <strong>$16.33–$22.25</strong>.
-              None received a completion nudge. Run #2 explicitly left M5 unfinished;
-              its delivered code and score remain included. These are independent
-              starts, not the xhigh branches continued at a different effort.</p>
-          </article>
-          <article>
-            <h3>Terra xhigh needs explicit completion requests</h3>
-            <p>All three strict xhigh runs stopped with admitted incomplete deliveries,
-              passing <strong>1/123</strong> final cases and <strong>0/20</strong>
-              histories. These were ordinary model turn completions, not runner
-              timeouts or quota cutoffs. One completion request per release
-              raised final API scores to <strong>102, 112 and 109/123</strong>.
-              This measures an assisted workflow, not strict one-turn reliability.</p>
-          </article>
-          <article>
-            <h3>Sol 6.1 closes the API correctness gap</h3>
-            <p>
-              Sol 6.1 xhigh passed <strong>109–111 of 123</strong> cases,
-              versus <strong>71–88</strong> for Sol 6 xhigh. Its mean of
-              <strong>110</strong> is close to Astra low's <strong>110.7</strong>,
-              at <strong>$12.58–$15.73</strong> per run. This comparison also
-              changes CLI version and starting-run history; it does not isolate
-              a model-only effect.
-            </p>
-            <p>
-              Retained histories remain a separate weakness: Sol 6.1 passed
-              <strong>16–17 of 20</strong>, versus Astra's <strong>14–20</strong>
-              and Opus's <strong>19–20</strong>.
-            </p>
-          </article>
-          <article>
-            <h3>Astra is faster; Opus remains competitive</h3>
-            <p>
-              Every Astra run finished in <strong>under four hours</strong>;
-              Sol 6.1 took <strong>4h 44m–6h 27m</strong>. Opus 5.5 xhigh
-              passed <strong>105 and 107</strong> API cases in <strong>3h 32m and 3h 37m</strong>,
-              for <strong>$82.21 and $77.55</strong>. Its second run passed
-              all <strong>20 retained histories</strong>, versus 19 for the first.
-              It used Claude Code; the OpenAI models used Codex CLI. Two runs
-              offer limited evidence of variation.
-            </p>
-          </article>
-          <article>
-            <h3>DeepSeek varies sharply between runs</h3>
-            <p>
-              DeepSeek V4.1 Flash passed <strong>50, 12 and 58 of 123</strong>
-              API cases, and <strong>3, 2 and 18 of 20</strong> retained histories.
-              Implementation took <strong>3h 06m–4h 50m</strong>, with
-              <strong>20,478–25,013</strong> production lines. At one common
-              Reka quote the token mixes cost <strong>$15.73–$19.01</strong>.
-            </p>
-            <p>
-              Run #2's low score was traced to a candidate rate-unit bug.
-              Run #3 still omits required response fields: its four final case
-              errors remain non-passes. Three observations show a wide spread,
-              not a stable population variance. Harness, runtime and requested
-              reasoning differences from other models remain uncontrolled.
-            </p>
-          </article>
-          <article>
-            <h3>Luna trades correctness for a much lower price</h3>
-            <p>
-              Luna 6 xhigh cost <strong>$2.85–$3.21</strong> per run, but passed
-              only <strong>30–47</strong> API cases and <strong>4–7</strong>
-              histories. It took <strong>6.8–8.0 hours</strong> and wrote more
-              production code than Astra or Sol. Cheap tokens did not make the
-              delivered applications interchangeable.
-            </p>
-          </article>
-        </div>
+        <div class="findings" id="findings-list"></div>
         <h3 class="table-heading">Where complete scenarios passed</h3>
         <div class="table-scroll">
           <table class="matrix">
@@ -287,60 +193,13 @@
             <tbody id="matrix-body"></tbody>
           </table>
         </div>
-        <details class="disclosure">
-          <summary>Concrete failure examples and their consequences</summary>
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Mechanism</th>
-                  <th>Observed behavior</th>
-                  <th>Consequence</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Unstable rounding</td>
-                  <td>
-                    Opus #1 passes the two customer-boundary correction checks
-                    only 4/8 and 3/8 times. Failures move both adjustments by one cent.
-                  </td>
-                  <td>
-                    A lucky first run can hide incorrect customer-level amounts.
-                    Both checks fail the repeated-run requirement.
-                  </td>
-                </tr>
-                <tr>
-                  <td>Unexpected new billing</td>
-                  <td>
-                    Sol 6 xhigh #2 creates an extra $400 invoice in 6/8 trials
-                    after an original charge moves through two successor agreements.
-                  </td>
-                  <td>
-                    The customer can be billed again despite no new sale.
-                    The scenario fails even though two trials pass.
-                  </td>
-                </tr>
-                <tr>
-                  <td>Incomplete responses</td>
-                  <td>
-                    Luna applications omit required fields in several API responses.
-                    These are failed interface checks.
-                  </td>
-                  <td>
-                    A client cannot use the promised interface. This is not
-                    necessarily a wrong monetary total or a separate bug per failed case.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </details>
         <p class="finding-close">
-          <strong>Verdict:</strong> five releases are enough to distinguish
-          these implementations. The most useful pressure comes from correcting,
-          reallocating and reversing existing financial state. No run passed the
-          full API suite.
+          <strong>Same API score, different upgrade behavior.</strong>
+          Astra 6.3 medium #3 and high #1 both passed 122 of 123 API scenarios.
+          Both missed the same one-cent correction: the total was right, but
+          the remaining revenue stayed on the old account. High #1 passed all
+          20 histories. Medium #3 passed 14, with five failures when continuing
+          a draft and one when adding metering to an existing subscription.
         </p>
       </section>
 
@@ -351,19 +210,12 @@
             <h2 id="code-title">Substantial codebases, built in a few hours</h2>
           </div>
         </div>
-        <p>
-          Final applications contain
-          <strong>10,119–21,818 production lines</strong> and
-          <strong>3,773–8,149 test lines</strong>. The common scaffold
-          contributes only 123 production and 58 test lines. More code did not
-          translate into higher correctness: Luna wrote larger applications
-          than Astra or Sol, and Opus wrote the largest one.
-        </p>
+        <p id="code-range"></p>
         <div class="table-scroll">
           <table>
             <caption>
               Physical lines, including comments and blanks. Production = lib/
-              plus database migrations; tests = test/. Dependencies and
+              plus database migrations and application workers; tests = test/. Dependencies and
               generated builds are excluded.
             </caption>
             <thead>
@@ -386,7 +238,7 @@
             <table>
               <caption>
                 Each cell: production LOC / minutes spent on that release.
-                Earlier snapshots are preserved; the final implementation is
+                The final implementation is
                 downloadable above.
               </caption>
               <thead>
@@ -581,7 +433,7 @@
               conversation and runtime per release; no subagents or evaluator feedback. Agents
               could test and revise freely. Runtime: 2 CPUs and 4 GiB RAM per
               candidate, with PostgreSQL and Elixir/Phoenix.
-              Astra 6.2 and Sol 6.2 used Codex CLI 0.169.0 on the same VZ arm64
+              Astra 6.3 used Codex CLI 0.177.1. Astra 6.2 and Sol 6.2 used Codex CLI 0.169.0 on the same VZ arm64
               runtime, at low and xhigh effort respectively. Sol 6.1 used
               CLI 0.159.0 and an older runtime. Implementation times are observed
               setup-level comparisons, not isolated model latency.
@@ -626,7 +478,7 @@
             <dt>Correctness</dt>
             <dd>
               123 API scenarios on each final snapshot, all scored
-              with the same audited R4 evaluator. Four checks sensitive to
+              with evaluator revision R5. Four checks sensitive to
               randomly assigned IDs run eight times on fresh test customers and
               must pass every time. Every assertion in a scenario
               must pass. Scores describe delivered functionality, not counts of
@@ -636,11 +488,11 @@
           <div>
             <dt>Retained histories</dt>
             <dd>
-              20 separately evaluated histories: ten fresh/upgrade pairs ending
-              at release 5. Upgrades retain the earlier database while switching
-              to later submitted code. Failures during setup remain failed
-              histories. The original thirteen suites were rescored; Opus #2 and
-              DeepSeek were scored with the same frozen R4 tests.
+              Each pair runs the same business sequence twice: once on the final
+              code, once carrying an earlier database through an upgrade. Setup
+              failures count as failures. Without verified earlier source, only
+              the ten fresh controls are reported. They are never extrapolated
+              to a score out of 20.
             </dd>
           </div>
           <div>
@@ -651,7 +503,7 @@
               Terra adds three strict xhigh, three paired completion-assisted
               xhigh and three independent max result rows. Gemini 4 Neon xhigh,
               Gemini 4 Carbon high, and Amazon Ergo 1.0 xhigh contribute one run
-              each, for 35 headline rows. Ergo resumed the same M1 session once
+              each, for 44 headline rows. Ergo resumed the same M1 session once
               after reaching the 131,072-token output cap. Its time and cost
               include both attempts; only the resumed submission was scored.
               Three M1-only intermediate branches remain in details.
@@ -692,24 +544,9 @@
           <div>
             <dt>Version</dt>
             <dd>
-              Publication v1.15.0 uses the same five-release requirements and
-              audited R4 tests. The
-              <a href="archive/v1.0.0/">earlier continuous-session results</a>
-              and <a href="archive/v1.1.0/">previous ten-run report</a>
-              and <a href="archive/v1.2.0/">thirteen-run R4 report</a>
-              and <a href="archive/v1.3.0/">fourteen-run report</a>
-              and <a href="archive/v1.4.0/">fifteen-run report</a>
-              and <a href="archive/v1.5.0/">seventeen-run report</a>
-              and <a href="archive/v1.6.0/">Terra xhigh report</a>
-              and <a href="archive/v1.7.0/">Terra max report</a>
-              and <a href="archive/v1.8.0/">Sol 6.2 report</a>
-              and <a href="archive/v1.9.0/">Astra 6.2 report</a>
-              and <a href="archive/v1.10.0/">Neon report</a>
-              and <a href="archive/v1.11.0/">Carbon report</a>
-              and <a href="archive/v1.12.0/">Ergo report</a>
-              and <a href="archive/v1.13.0/">Astra 6.3 low report</a>
-              and <a href="archive/v1.14.0/">Astra 6.3 medium report</a>
-              remain archived. Continuous-session scores are not mixed into these averages.
+              Billing Bench v1.16.0. All scores use evaluator revision R5
+              on the same five-release requirements. Continuous-session
+              experiments are excluded.
             </dd>
           </div>
         </dl>
@@ -721,14 +558,13 @@
             documents, and how a correction to a closed month should be
             rejected or held. The headline scores keep the strict original
             expectations. The release table also excludes both scenarios for
-            every run. Both Astra and Sol 6.1 remain ahead of Sol 6 either way.
+            every run.
           </p>
           <p>
             A failed check can mean a wrong amount, a missing customer record,
             or a required workflow that does not work. The scores measure how
             much of the requested application works, not how many separate money
-            mistakes it makes. The examples above explain the practical
-            consequences.
+            mistakes it makes.
           </p>
         </details>
         <details class="disclosure">
@@ -758,59 +594,31 @@
             checkpoint was available. Opus #1's imported first release had no
             database checkpoint, so its second release began with a fresh
             development database. The separate retained-history tests still
-            exercise real database upgrades for every model.</p>
+            exercise real database upgrades wherever the full source chain is available.</p>
         </details>
         <details class="disclosure">
           <summary>How we checked the tests</summary>
           <p>
-            We reviewed failures against the written requirements and found
-            mistakes in the tests as well as in the applications. After fixing
-            the tests, we rescored all 65 release snapshots and all thirteen
-            retained-history suites.
-            <strong>The applications themselves were not changed.</strong>
+            The evaluator checks the payment applied to the item being corrected,
+            accepts both documented ways to reject a negative receipt, and
+            accepts transfer journals that prove both sides of a prior transfer.
+            A restart may reorder contributing IDs on a statement without changing their membership. Monetary totals, identities and replay behavior must
+            still match. No implementation was modified to pass a check.
           </p>
+          <p id="qualification"></p>
           <p>
-            The audited evaluator passed 73 regression tests. The audit corrected
-            how covered billing documents and nullable accounting projections
-            are checked, and added controls against hidden invoices, changed
-            historical face amounts, wrong preview totals and noninteger money.
-            Recorded traces across all five model groups were checked before
-            live rescoring. All 78 evaluations finished without evaluator
-            exceptions. Opus #2 adds six completed evaluations with the unchanged
-            frozen R4 evaluator and zero exceptions. DeepSeek #1 added six verified
-            evaluations without case errors. Its supervisor failed to parse the retained-history array after
-            scoring; all twenty records and traces were independently verified.
-            The readout was recovered without rerunning scoring or changing submissions.
-            DeepSeek #2 and #3 add twelve complete jobs, bringing the total to
-            102 jobs and 6,562 outcomes. Run #3 has 13 raw error occurrences across
-            releases 2–5 (four distinct final cases): missing required nested
-            application source fields or rated-charge overage fields. Unchanged
-            disposable replays reproduced the errors. These are candidate
-            response-contract defects, not missing evaluations. The supervisor's
-            stricter execution-failure labels are preserved in the receipts;
-            all six processes exited zero with complete unique case inventories.
-            Errors remain in the denominator and are never counted as passes.
-            Terra xhigh adds 60 unique complete jobs across strict, assisted,
-            intermediate and paired-before snapshots. Terra max adds 18 complete
-            jobs. Sol 6.2 and Astra 6.2 each add 18 jobs. Neon, Carbon and Ergo
-            add six each. Astra 6.3 low, medium and high add 18 each, yielding 288 jobs and 18,883 outcomes. Shared R1 scoring receipts
-            are counted once, not again for each branch using the snapshot.
-            Prior evaluation jobs were not rerun. Per-case results, repeated trials, source hashes and
-            sanitized application code are available below.
-          </p>
-          <p>
-            <a href="EVALUATION_R4.json" download>Scoring receipts and changes</a>
+            <a href="EVALUATION_R5.json" download>Scoring receipts</a>
             · <a href="RELEASE_SHA256.json" download>Download checksums</a>
-            · <a href="https://github.com/kkondaurov/billingbench/blob/v1.15.0/benchmark/v1/AUDIT_R4.md">Evaluator audit</a>
+            · <a href="https://github.com/kkondaurov/billingbench/blob/v1.16.0/benchmark/v1/AUDIT_R5.md">Evaluator audit</a>
           </p>
           <p>
             <a
-              href="https://github.com/kkondaurov/billingbench/tree/v1.15.0/benchmark/v1"
+              href="https://github.com/kkondaurov/billingbench/tree/v1.16.0/benchmark/v1"
               >Requirements and test suite</a
             >
             ·
             <a
-              href="https://github.com/kkondaurov/billingbench/releases/tag/v1.15.0"
+              href="https://github.com/kkondaurov/billingbench/releases/tag/v1.16.0"
               >Download the applications</a
             >
             ·
@@ -823,7 +631,7 @@
       </section>
     </main>
     <footer>
-      <span>Billing Bench v1.15.0 · December 2026</span
+      <span>Billing Bench v1.16.0 · December 2026</span
       ><a href="https://github.com/kkondaurov/billingbench">Source and data</a>
     </footer>
   </body>

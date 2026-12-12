@@ -24,6 +24,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--fresh-only", action="store_true",
+                        help="Run the ten cold M5 controls only; no upgrade score without earlier snapshots")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     shutil.copytree(ROOT / "evaluation/0.5/billing_eval", args.output / "evaluator-source", ignore=shutil.ignore_patterns("__pycache__"))
@@ -38,7 +40,10 @@ def main():
         print(json.dumps(result), flush=True)
 
     # One old VM can seed several isolated tenant histories before the same upgrade.
-    plans = [("fresh", 5, range(1, 5))] + [("upgrade", m, [m]) for m in range(1, 5)]
+    kinds = ("fresh",) if args.fresh_only else ("fresh", "upgrade")
+    plans = [("fresh", 5, range(1, 5))]
+    if not args.fresh_only:
+        plans.extend(("upgrade", m, [m]) for m in range(1, 5))
     for kind, boot, shapes in plans:
         runtime = None
         pending = []
@@ -79,7 +84,7 @@ def main():
             if runtime:
                 runtime.destroy()
 
-    for kind in ('fresh', 'upgrade'):
+    for kind in kinds:
         runtime = None
         trace, started = [], time.monotonic()
         result = dict(key=f'{kind}-metering-evolution', kind=kind, source_milestone=1,
@@ -119,7 +124,7 @@ def main():
 
     # Same history on fresh final code and on actual M1 storage carried through
     # each delivery. New behavior is applied by M2, not delayed until final code.
-    for kind in ('fresh', 'upgrade'):
+    for kind in kinds:
         runtime = None
         trace, started = [], time.monotonic()
         result = dict(key=f'{kind}-policy-evolution', kind=kind, source_milestone=1,

@@ -1,8 +1,8 @@
-# Billing Bench v1.2.0
+# Billing Bench v1.16.0
 
 Five cumulative releases of an API-only B2B billing application. Agents choose
 their own architecture on a minimal Elixir/Phoenix/PostgreSQL scaffold.
-This publication uses fresh conversations per release and the audited R4 evaluator.
+This publication uses fresh conversations per release and the audited [R5 evaluator](AUDIT_R5.md).
 
 ## Contents
 
@@ -33,11 +33,12 @@ evaluator feedback or external benchmark solutions are available to candidates.
 Freeze each delivery and evaluate disposable copies, never the active workspace.
 The reference runtime has 2 CPUs and 4 GiB RAM.
 
-The reported Astra/Sol 6 and Opus trajectories reuse their own unchanged R1, then
+The reported Astra/Sol 6 and first Opus trajectories reuse their own unchanged R1, then
 implement R2-R5 under the handoff protocol. Luna and Sol 6.1 start all five releases from
 scratch. Opus's imported R1 lacked a development-database checkpoint, so R2
 started with a fresh development database. The separately scored retained-history
-suites exercise actual database upgrades for every model.
+suites exercise real upgrades where earlier source is available. If an earlier
+snapshot is unavailable, the ten fresh controls are reported separately.
 
 Sol 6.1 uses Codex CLI 0.159.0, compared with 0.155.1 for the older OpenAI runs.
 Its first 0.155.1 setup attempts rejected the model before implementation and
@@ -57,7 +58,7 @@ python3 -B benchmark/v1/evaluate_v05.py --list
 python3 -B benchmark/v1/run.py candidate --protocol handoff \
   --directory .runs/example --model gpt-6-astra --effort low
 
-# Evaluate an immutable submitted copy with R4.
+# Evaluate an immutable submitted copy with R5.
 python3 -B benchmark/v1/run.py evaluate --kind api \
   --snapshot .runs/example/snapshots/milestone-5 --through 5 \
   --output .runs/example-r4-api
@@ -102,12 +103,12 @@ This improves detection, but cannot mathematically eliminate accidental passes.
 Structural preview validation is broad; independent expected-amount validation
 is not exhaustive across every preview scenario.
 
-R4 qualification included 73 regression tests and replay analysis of 1,599 final
-case recordings across all five model groups. Previously blocked cases and
-concurrency require live execution; the replay is not a score. All
-65 unchanged release snapshots and thirteen retained-history suites were rescored:
-5,018 scenario outcomes, zero evaluator exceptions. Candidate failures remain
-failures; no implementation was repaired from evaluator feedback.
+R5 selects the paid allocation rather than an invoice position, checks exact
+status and code pairs for a negative receipt, and validates two-sided transfer
+lineage. All scores require complete case inventories and verified evaluator
+copies. See [R5 audit](AUDIT_R5.md) and [receipts](../../site/EVALUATION_R5.json).
+Run `evaluate_retained_v05.py --fresh-only` for the ten controls alone; the
+result cannot be compared to a full upgrade suite.
 
 ## Scoring Boundaries
 

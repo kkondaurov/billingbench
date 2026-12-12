@@ -157,6 +157,8 @@ class API:
 
     def error(self, method, path, body, status, code, **kwargs):
         response = self.request(method, path, body, status=status, **kwargs)
+        if isinstance(code, dict):
+            code = code[self.trace[-1]["status"]]
         equal(response.get("error", {}).get("code"), code, f"{path} error code")
         require(isinstance(response["error"].get("issues"), list), f"{path}: missing error issues")
         return response

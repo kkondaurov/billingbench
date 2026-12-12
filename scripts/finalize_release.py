@@ -24,7 +24,7 @@ def main():
         digest = sha(args.assets / item['file'])
         assert digest == item['sha256'], item['file']
         checksums[item['file']] = digest
-    for name in ('results.json', 'EVALUATION_R4.json'):
+    for name in ('results.json', f'EVALUATION_{data["evaluator"]}.json'):
         shutil.copyfile(site / name, args.assets / name)
         checksums[name] = sha(site / name)
     text = json.dumps(checksums, indent=2) + '\n'

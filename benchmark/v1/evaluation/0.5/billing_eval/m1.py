@@ -324,7 +324,9 @@ def replay(c):
     f.api.error("POST", path, dict(body, amount_minor=999), 409, "idempotency_conflict", key="receipt-retry")
     equal(len(f.api.all("/receipts")), 1, "replay receipt count")
     invalid = dict(body, key="later", amount_minor=-1)
-    f.api.error("POST", path, invalid, 400, "invalid_request", key="reusable")
+    # The contract does not assign a range violation exclusively to syntax or domain.
+    f.api.error("POST", path, invalid, (400, 422),
+                {400: "invalid_request", 422: "invalid_domain"}, key="reusable")
     f.api.create(path, dict(invalid, amount_minor=500), key="reusable")
     equal(f.statement(buyer)["cash_received_minor"], 1500, "rejected request poisoned key")
     c.checkpoint("accepted_replay_precedes_stale_version")

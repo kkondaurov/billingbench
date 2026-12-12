@@ -16,6 +16,19 @@ from .m5 import grant
 from .m1 import immutable_document
 
 
+def concession_target(allocations, expected, *, capacity):
+    # Fully funded usage can precede the purchase, or be omitted altogether.
+    if capacity:
+        require(len(allocations) == 1 and allocations[0]["amount_minor"] == expected,
+                "settled capacity fixture needs one fully paid purchase")
+    else:
+        # An agreement can split the posted amount over two performance promises.
+        equal(sum(a["amount_minor"] for a in allocations), expected, "paid invoice total")
+    paid = next((a for a in allocations if a["amount_minor"] >= 200), None)
+    require(paid is not None, "no paid item can back the concession")
+    return dict(document_id=paid["document_id"], item_key=paid["item_key"])
+
+
 def prepare(f, milestone, mode):
     f.chart(capacity=milestone >= 5)
     allocation_scope = None
@@ -78,7 +91,7 @@ def prepare(f, milestone, mode):
             allocations = [dict(document_id=d["id"], item_key=i["key"], amount_minor=i["amount_minor"])
                            for d in documents for i in d["items"] if i["amount_minor"]]
             f.create("/applications", source=dict(kind="receipt", id=receipt["id"]), allocations=allocations, posting_date="2028-02-01")
-            item = dict(key="credit", document_id=documents[0]["id"], item_key=documents[0]["items"][0]["key"],
+            item = dict(key="credit", **concession_target(allocations, expected, capacity=milestone >= 5),
                         amount_minor=200, reason="Agreed fixed concession")
             if allocation_scope:
                 item.update(allocation_scope_key=allocation_scope, concession_scope="full_sale")
@@ -103,13 +116,31 @@ def prepare(f, milestone, mode):
                 source_ids=[x["id"] for x in f.api.all("/subscriptions")], **extra)
 
 
+def retained_statement(actual, before):
+    from .checks import retained_projection
+
+    def normalized(row):
+        out = dict(row)
+        # A statement names the contributing IDs, not their presentation order.
+        for key in ("document_ids", "fund_ids"):
+            if key not in out:
+                continue
+            ids = out[key]
+            require(isinstance(ids, list) and all(isinstance(v, str) and v for v in ids)
+                    and len(ids) == len(set(ids)), "invalid contributing IDs: " + key)
+            out[key] = sorted(ids)
+        return out
+
+    retained_projection(normalized(actual), normalized(before), "upgrade changed retained funds")
+
+
 def resume(f, state, mode):
     from .checks import retained_projection
     # This is intentionally the first business read after the new VM starts.
     original = f.api.get(f"/documents/{identifier(state['documents'][0]['id'])}")
     immutable_document(state["documents"][0], original)
     if mode in ("settled", "closed"):
-        retained_projection(f.statement(state["buyer"]), state["statement"], "upgrade changed retained funds")
+        retained_statement(f.statement(state["buyer"]), state["statement"])
         actual_effects = {e['id']: e for e in f.effects()}
         old_effects = {e['id']: e for e in state['effects']}
         equal(set(actual_effects), set(old_effects), 'upgrade changed journal population')
