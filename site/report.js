@@ -5,13 +5,9 @@ const $ = (id) => document.getElementById(id);
 const number = (n) => Math.round(n).toLocaleString("en-US");
 const money = (n) => `$${n.toFixed(2)}`;
 const costValue = (run, part = "total") => {
-  const common = $("cost-basis").value === "common" && data.comparable_costs[run.id];
+  const common = data.comparable_costs[run.id];
   const key = { total: "api_equivalent_usd", reused: "reused_api_equivalent_usd", new: "new_api_equivalent_usd" }[part];
   return common ? common[key] : (part === "total" ? run.usage : run[`${part}_usage`]).api_equivalent_usd;
-};
-const errorsLabel = (cases) => {
-  const count = cases.filter((c) => c.status === "error").length;
-  return count ? `<span class="range">${count} case errors</span>` : "";
 };
 const time = (seconds) =>
   `${Math.floor(Math.round(seconds / 60) / 60)}h ${String(Math.round(seconds / 60) % 60).padStart(2, "0")}m`;
@@ -27,16 +23,14 @@ const models = {
   "gpt-6.3-astra": { name: "GPT-6.3 Astra", short: "Astra 6.3", color: "astra63" },
   "gemini-4-neon-xhigh": { name: "Gemini 4 Neon", short: "Neon", color: "neon" },
   "gemini-4-carbon-high": { name: "Gemini 4 Carbon", short: "Carbon", color: "carbon" },
-  "amazon/ergo-1.0": { name: "Amazon Ergo 1.0", short: "Ergo", color: "ergo" },
   "gpt-6.1-sol": { name: "GPT-6.1 Sol", short: "Sol 6.1", color: "sol61" },
   "gpt-6.2-sol": { name: "GPT-6.2 Sol", short: "Sol 6.2", color: "sol62" },
   "gpt-6.1-terra": { name: "GPT-6.1 Terra", short: "Terra", color: "terra" },
   "gpt-6-sol": { name: "GPT-6 Sol", short: "Sol 6", color: "sol" },
   "gpt-6-luna": { name: "GPT-6 Luna", short: "Luna", color: "luna" },
   "claude-opus-5-5": { name: "Claude Opus 5.5", short: "Opus 5.5", color: "opus" },
-  "deepseek/deepseek-v4.1-flash-1017": { name: "DeepSeek V4.1 Flash", short: "DeepSeek", color: "deepseek" },
 };
-const cohortShort = { "strict one-turn": "strict", "completion-assisted": "assisted", "M1 assistance only": "M1-only", autonomous: "" };
+const cohortShort = { "completion-assisted": "assisted", "M1 assistance only": "M1-only", autonomous: "" };
 const shortName = (run) => `${models[run.model].short}${cohortShort[run.cohort_label] ? ` ${cohortShort[run.cohort_label]}` : ""}`;
 const label = (run) => `${shortName(run)} ${run.effort} #${run.sample}`;
 const escapeHTML = (value) =>
@@ -47,7 +41,7 @@ const escapeHTML = (value) =>
         c
       ],
   );
-const groups = ["astra63-high", "astra63-medium", "astra63-low", "astra62-low", "carbon-high", "neon-xhigh", "astra-low", "sol61-xhigh", "sol62-xhigh", "terra61-max", "opus55-xhigh", "terra61-assisted-xhigh", "sol6-xhigh", "ergo-xhigh", "deepseek41-high", "luna6-xhigh", "terra61-strict-xhigh"]
+const groups = ["astra63-high", "astra63-medium", "astra63-low", "astra62-low", "carbon-high", "neon-xhigh", "astra-low", "sol61-xhigh", "sol62-xhigh", "terra61-max", "opus55-xhigh", "terra61-assisted-xhigh", "sol6-xhigh", "luna6-xhigh"]
   .filter((id) => runs.some((r) => r.id.startsWith(id + "-"))).map(
   (id) => {
     const sample = runs.filter((r) => r.id.startsWith(id + "-"));
@@ -68,16 +62,12 @@ const observedRange = (values, format = String) =>
 const groupName = (g) =>
   `${g.model} <span class="secondary">${g.effort} effort</span>`;
 function historyLabel(run) {
-  return `${run.retained_passed}/${run.retained_total}${run.history_mode === "fresh" ? " fresh only" : ""}`;
+  return `${run.retained_passed}/${run.retained_total}`;
 }
 
 function historySummary(group) {
-  const modes = new Set(group.runs.map((r) => r.history_mode));
-  return [...modes].map((mode) => {
-    const sample = group.runs.filter((r) => r.history_mode === mode);
-    const scores = sample.map((r) => r.retained_passed);
-    return `${mean(scores).toFixed(sample.length > 1 ? 1 : 0)}/${sample[0].retained_total}${mode === "fresh" ? " fresh only" : ""}${observedRange(scores)}`;
-  }).join("<br>");
+  const scores = group.runs.map((r) => r.retained_passed);
+  return `${mean(scores).toFixed(scores.length > 1 ? 1 : 0)}/20${observedRange(scores)}`;
 }
 
 function renderFindings() {
@@ -101,22 +91,20 @@ function renderFindings() {
       <p>Of the nine Astra 6.3 implementations, <strong>${perfect.length} passed all 123 API cases and all 20 histories</strong>.
       Across the ${complete.length} headline submissions with full histories, ${pairs.length} fresh controls passed.
       In ${pairs.filter((ok) => !ok).length} of those pairs, the same scenario failed after an upgrade.</p></article>
-    <article><h3>Finishing without a follow-up</h3>
-      <p>Terra xhigh scored <strong>${scores("terra61-strict-xhigh").join(", ")} out of 123</strong> in one turn per release.
-      With a separate request to finish incomplete work, the same three starts reached
-      <strong>${scores("terra61-assisted-xhigh").join(", ")}</strong>. Independent Terra max runs reached
-      ${scores("terra61-max").join(", ")} without assistance.</p></article>
+    <article><h3>Completion assistance</h3>
+      <p>Terra xhigh scored <strong>${scores("terra61-assisted-xhigh").join(", ")} out of 123</strong>
+      with a follow-up request at each release. Independent Terra max runs scored
+      ${scores("terra61-max").join(", ")} without assistance. Both effort and prompting differed.</p></article>
     <article><h3>Variation between runs</h3>
-      <p>DeepSeek V4.1 Flash passed <strong>${scores("deepseek41-high").join(", ")} out of 123</strong>.
-      One error early in a billing workflow can block many later checks. Three runs show the observed spread,
+      <p>GPT-6 Luna passed <strong>${scores("luna6-xhigh").join(", ")} out of 123</strong>.
+      One failed prerequisite can block many later checks. Three runs show the observed spread,
       not the probability of success on another project.</p></article>`;
   $("code-range").innerHTML = `Final implementations contain <strong>${range(runs.map((r) => r.code.production))} production lines</strong> and
     <strong>${range(runs.map((r) => r.code.test))} test lines</strong>, including 123 production and 58 test lines from the common scaffold.`;
   const q = data.qualification;
   $("qualification").textContent =
     `The evaluator passed ${q.regression_tests} regression tests. ${q.jobs} scoring jobs produced ${number(q.scenario_outcomes)} outcomes across ${runs.length} headline and ${data.supplementary_runs.length} supplementary submissions. ` +
-    `${q.full_history_suites} submissions have full upgrade pairs. ${q.unavailable_api.length} earlier snapshots were unavailable. ` +
-    `${q.evaluator_exceptions} case errors from missing response fields count as nonpasses. Shared snapshots count once in the job totals.`;
+    `All ${q.full_history_suites} submissions include ten fresh starts and ten upgrades. Shared snapshots count once in the job totals.`;
 }
 renderFindings();
 
@@ -140,10 +128,6 @@ function renderAstraComparison() {
 renderAstraComparison();
 
 function renderTables() {
-const opened = [...document.querySelectorAll(".run-detail")].map((d) => d.open);
-$("cost-note").textContent = $("cost-basis").value === "common"
-  ? "All Astra 6.3 efforts share Standard rates with Astra 6.2. Terra max and xhigh use matching rates. DeepSeek uses its common Reka quote from 24 October; other models retain dated rates. API equivalents, not bills."
-  : "Costs use archived run-start rates. Terra's max and xhigh rates are identical. DeepSeek prices changed between runs and during run 2, whose exact billed cost is uncertain. API equivalents, not bills.";
 $("summary-body").innerHTML = groups
   .map(
     (g) =>
@@ -153,10 +137,9 @@ $("summary-body").innerHTML = groups
 $("run-details").innerHTML = groups
   .map(
     (g) =>
-      `<details class="run-detail"><summary>${g.model} · ${g.effort}: ${g.runs.length === 1 ? "individual run" : `all ${g.runs.length} runs`}</summary><div class="table-scroll"><table><thead><tr><th>Run</th><th>Date</th><th>API cases</th><th>Histories</th><th>Time</th><th>API cost</th><th>Prod LOC</th><th>Test LOC</th></tr></thead><tbody>${g.runs.map((r) => `<tr data-lane="${r.id}"><td>${label(r)}${r.declared_incomplete ? '<span class="secondary">M5 declared incomplete</span>' : ""}</td><td>${r.cohort}</td><td>${r.passed}/123${errorsLabel(r.cases)}</td><td>${historyLabel(r)}</td><td>${time(r.seconds)}</td><td>${money(costValue(r))}</td><td>${number(r.code.production)}</td><td>${number(r.code.test)}</td></tr>`).join("")}</tbody></table></div></details>`,
+      `<details class="run-detail"><summary>${g.model} · ${g.effort}: ${g.runs.length === 1 ? "individual run" : `all ${g.runs.length} runs`}</summary><div class="table-scroll"><table><thead><tr><th>Run</th><th>Date</th><th>API cases</th><th>Histories</th><th>Time</th><th>API cost</th><th>Prod LOC</th><th>Test LOC</th></tr></thead><tbody>${g.runs.map((r) => `<tr data-lane="${r.id}"><td>${label(r)}${r.declared_incomplete ? '<span class="secondary">M5 declared incomplete</span>' : ""}</td><td>${r.cohort}</td><td>${r.passed}/123</td><td>${historyLabel(r)}</td><td>${time(r.seconds)}</td><td>${money(costValue(r))}</td><td>${number(r.code.production)}</td><td>${number(r.code.test)}</td></tr>`).join("")}</tbody></table></div></details>`,
   )
   .join("");
-[...document.querySelectorAll(".run-detail")].forEach((d, i) => { d.open = opened[i] || false; });
 const areas = {
   billing_settlement: "Billing and settlement",
   changed_coverage: "Amendments and coverage",
@@ -209,9 +192,8 @@ $("usage-body").innerHTML = runs
   .join("");
 
 $("timing-body").innerHTML = runs.map((r) => `<tr><td>${label(r)}</td><td>${time(r.reused_seconds)}</td><td>${money(costValue(r, "reused"))}</td><td>${time(r.new_seconds)}</td><td>${money(costValue(r, "new"))}</td><td>${time(r.seconds)}</td><td>${money(costValue(r))}</td></tr>`).join("");
-$("release-body").innerHTML = runs.map((r) => `<tr data-lane="${r.id}"><td>${label(r)}</td>${r.releases.map((m) => `<td>${m.passed == null ? "Unavailable" : `${m.passed}/${m.total}${errorsLabel(m.cases)}`}${m.length_continuations ? '<span class="secondary">Resumed once</span>' : ""}</td>`).join("")}<td>${r.uncontested_passed}/121</td></tr>`).join("");
-$("deepseek-cost-body").innerHTML = runs.filter((r) => r.provider === "Reka").map((r) => `<tr><td>${label(r)}</td><td>${r.pricing_rates.map((rate) => `$${rate}`).join(" / ")}</td><td>$${r.usage.api_equivalent_usd.toFixed(6)}</td><td>$${data.comparable_costs[r.id].api_equivalent_usd.toFixed(6)}</td></tr>`).join("");
-$("terra-nudge-body").innerHTML = runs.filter((r) => r.protocol === "completion-assisted-handoff").flatMap((r) => r.releases.map((s) => `<tr><td>${label(r)}</td><td>R${s.release}</td><td>${s.initial_passed == null ? "Unavailable" : `${s.initial_passed}/${s.total}`}</td><td>${s.passed}/${s.total}</td><td>${Math.round(s.initial_seconds / 60)} min</td><td>${Math.round(s.additional_seconds / 60)} min</td><td>${money(s.initial_usage.api_equivalent_usd)}</td><td>${money(s.additional_usage.api_equivalent_usd)}</td><td>${s.gained_cases ? `+${s.gained_cases.length} / −${s.lost_cases.length}` : "Unavailable"}</td></tr>`)).join("");
+$("release-body").innerHTML = runs.map((r) => `<tr data-lane="${r.id}"><td>${label(r)}</td>${r.releases.map((m) => `<td>${m.passed}/${m.total}</td>`).join("")}<td>${r.uncontested_passed}/121</td></tr>`).join("");
+$("terra-nudge-body").innerHTML = runs.filter((r) => r.protocol === "completion-assisted-handoff").flatMap((r) => r.releases.map((s) => `<tr><td>${label(r)}</td><td>R${s.release}</td><td>${s.initial_passed}/${s.total}</td><td>${s.passed}/${s.total}</td><td>${Math.round(s.initial_seconds / 60)} min</td><td>${Math.round(s.additional_seconds / 60)} min</td><td>${money(s.initial_usage.api_equivalent_usd)}</td><td>${money(s.additional_usage.api_equivalent_usd)}</td><td>+${s.gained_cases.length} / −${s.lost_cases.length}</td></tr>`)).join("");
 $("terra-intermediate-body").innerHTML = data.supplementary_runs.map((r) => `<tr><td>${label(r)}</td><td>${r.releases.map((s) => `${s.passed}/${s.total}`).join(" · ")}</td><td>${historyLabel(r)}</td><td>${time(r.seconds)}</td><td>${money(r.usage.api_equivalent_usd)}</td><td>${number(r.code.production)}</td><td>${number(r.code.test)}</td><td>${(r.usage.input_tokens / 1e6).toFixed(2)}M / ${number(r.usage.output_tokens)}</td><td><a href="https://github.com/kkondaurov/billingbench/releases/download/v${data.version}/${r.source_archive.file}">Source</a></td></tr>`).join("");
 }
 renderTables();
@@ -567,7 +549,6 @@ function drawChart() {
     });
 }
 $("x-axis").addEventListener("change", drawChart);
-$("cost-basis").addEventListener("change", () => { renderTables(); drawChart(); });
 new ResizeObserver(drawChart).observe($("plot"));
 matchMedia("(prefers-color-scheme: dark)").addEventListener(
   "change",

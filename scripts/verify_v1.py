@@ -49,24 +49,23 @@ assert json.loads(script.removeprefix('window.BILLING_RESULTS = ').rstrip(';\n')
 from export_r5 import PRIOR, VERSION, canonical, history_keys, inventory, read, sha
 
 assert (data['version'], data['evaluator'], data['protocol']) == (VERSION, 'R5', 'fresh-session-per-release')
-assert manifest['version'] == VERSION
+assert manifest['version'] == '1.16.0'  # The R5 evaluator is unchanged in the dashboard patch.
 assert sha(PRIOR/'results.json') == '15b7b0fff6dcb8105429e04cb63f3bf1c6807c8d4071ea2e436219f3ff375e0d'
 prior = read(PRIOR/'results.json')
-assert len(data['runs']) == 44 and len(data['supplementary_runs']) == 3
+excluded = {'ergo-xhigh-01'} | {f'{prefix}-0{i}' for prefix in ('terra61-strict-xhigh','deepseek41-high')
+                                for i in (1, 2, 3)}
+assert len(data['runs']) == 37 and len(data['supplementary_runs']) == 3
 all_runs = data['runs'] + data['supplementary_runs']
-assert len({r['id'] for r in all_runs}) == 47
+assert len({r['id'] for r in all_runs}) == 40
 receipts = read(ROOT/'site/EVALUATION_R5.json')
 assert (receipts['version'], receipts['evaluator']) == (VERSION, 'R5')
 assert receipts['source_manifest_sha256'] == sha(package/'SOURCE_MANIFEST.json')
 jobs = {(j['lane'], j['kind'], j['milestone']): j for j in receipts['jobs']}
 q = data['qualification']
-missing = {(k.split('/')[0], 'api', int(k.split('/')[1])) for k in q['unavailable_api']}
-plan = inventory(prior)
-assert len(plan) == 288 and missing <= plan and all(m < 5 for _, _, m in missing)
-assert len(missing) == len(q['unavailable_api'])
-assert len(jobs) == len(receipts['jobs']) == q['jobs'] and set(jobs) == plan - missing
+assert q['unavailable_api'] == [] and q['evaluator_exceptions'] == 0
+assert len(jobs) == len(receipts['jobs']) == q['jobs'] == 249 and set(jobs) == inventory(data)
 assert all(j['exit_code'] == 0 for j in jobs.values()) and q['execution_failures'] == 0
-assert q['full_history_suites'] == sum(j['kind']=='retained' and j['mode']=='full' for j in jobs.values())
+assert q['full_history_suites'] == len(all_runs) == sum(j['kind']=='retained' and j['mode']=='full' for j in jobs.values())
 checksums = read(ROOT/'site/RELEASE_SHA256.json')
 for name in ('results.json', 'EVALUATION_R5.json'):
     assert checksums[name] == sha(ROOT/'site'/name)
@@ -80,13 +79,22 @@ def metadata(d, omit):
 
 # The new evaluator must not change any development or pricing evidence.
 assert all(data[key] == prior[key] for key in prior if key not in (
-    'runs','supplementary_runs','version','date','qualification','evaluator','incremental_publication'))
+    'runs','supplementary_runs','version','date','qualification','evaluator','incremental_publication',
+    'pricing','comparable_costs'))
+assert data['comparable_costs'] == {k:v for k,v in prior['comparable_costs'].items() if k not in excluded}
+assert data['pricing']['rates'] == {r['model']:prior['pricing']['rates'][r['model']] for r in all_runs}
+assert data['pricing']['sources'] == [s for s in prior['pricing']['sources'] if '/deepseek/' not in s]
+for key in prior['pricing'].keys() - {'rates','sources','deepseek_comparison','deepseek_verified_on','ergo','terra_comparison'}:
+    assert data['pricing'][key] == prior['pricing'][key]
+terra = prior['pricing']['terra_comparison']
+assert data['pricing']['terra_comparison'] == dict(terra, scope=terra['scope'].split(';')[0] + '.')
 run_omit = ('releases evidence families cases passed retained retained_passed retained_total history_mode '
             'changes previous_counts repeatability retained_changes retained_previous_counts uncontested_passed')
 stage_omit = ('cases passed summary_sha256 changes previous_counts evaluation_status repeatability '
               'initial_cases initial_passed initial_summary_sha256 gained_cases lost_cases')
 for section in ('runs', 'supplementary_runs'):
-    for old, run in zip(prior[section], data[section], strict=True):
+    included = [r for r in prior[section] if r['id'] not in excluded]
+    for old, run in zip(included, data[section], strict=True):
         assert metadata(old, run_omit) == metadata(run, run_omit), run['id']
         for before, after in zip(old['releases'], run['releases'], strict=True):
             assert metadata(before, stage_omit) == metadata(after, stage_omit), run['id']
@@ -133,11 +141,10 @@ for run in all_runs:
         families.setdefault(c['family'], Counter())[c['status']] += 1
     assert run['families'] == families
     hist = jobs[run['id'],'retained',5]
-    mode = 'full' if all(s['passed'] is not None for s in run['releases']) else 'fresh'
-    assert hist['mode'] == run['history_mode'] == mode
-    assert run['retained_total'] == len(run['retained']) == (20 if mode=='full' else 10)
+    assert hist['mode'] == run['history_mode'] == 'full'
+    assert run['retained_total'] == len(run['retained']) == 20
     verify_cases(hist, run['retained'], run['retained_passed'], run['evidence']['retained_summary_sha256'])
-    assert set(hist['input_digests']) == (set('12345') if mode=='full' else {'5'})
+    assert set(hist['input_digests']) == set('12345')
     assert abs(sum(r['seconds'] for r in run['releases']) - run['seconds']) < .001
     assert abs(run['reused_seconds'] + run['new_seconds'] - run['seconds']) < .001
     assert len({s['session_sha256'] for s in run['releases']}) == 5
@@ -159,19 +166,13 @@ for run in all_runs:
         m = stage['release']
         key = (stage.get('evaluation_lane',run['id']), 'api', m)
         assert stage['total'] == [34, 51, 71, 87, 123][m-1]
-        if key in missing:
-            assert stage['evaluation_status'] == 'source_unavailable'
-            assert stage['passed'] is None and not stage['cases'] and stage['summary_sha256'] is None
-            assert not stage['repeatability']
-        else:
-            assert stage['evaluation_status'] == 'completed'
-            job = jobs[key]
-            verify_cases(job, stage['cases'], stage['passed'], stage['summary_sha256'])
-            assert job['repeatability'] == stage['repeatability']
-            digest = job['input_digests'][str(m)]
-            assert digest in (canonical(stage['snapshot_files']), canonical({f['path']:f['sha256'] for f in stage['code']['files']}))
-            if str(m) in hist['input_digests']:
-                assert hist['input_digests'][str(m)] == digest
+        assert stage['evaluation_status'] == 'completed'
+        job = jobs[key]
+        verify_cases(job, stage['cases'], stage['passed'], stage['summary_sha256'])
+        assert job['repeatability'] == stage['repeatability']
+        digest = job['input_digests'][str(m)]
+        assert digest in (canonical(stage['snapshot_files']), canonical({f['path']:f['sha256'] for f in stage['code']['files']}))
+        assert hist['input_digests'][str(m)] == digest
         if stage.get('initial_evaluation_lane'):
             initial = jobs[stage['initial_evaluation_lane'],'api',m]
             verify_cases(initial,stage['initial_cases'],stage['initial_passed'],stage['initial_summary_sha256'])
@@ -235,8 +236,8 @@ outcomes = Counter()
 for job in receipts['jobs']: outcomes.update(job['counts'])
 assert sum(outcomes.values()) == q['scenario_outcomes']
 assert outcomes['error'] == q['evaluator_exceptions']
-assert set(data['comparable_costs']) == ({f'deepseek41-high-0{n}' for n in (1, 2, 3)} |
-    {r['id'] for r in all_runs if r['model'] in ('gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.3-astra')})
+assert set(data['comparable_costs']) == {
+    r['id'] for r in all_runs if r['model'] in ('gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.3-astra')}
 for run in all_runs:
     if run['id'] not in data['comparable_costs']:
         continue
@@ -257,9 +258,9 @@ for run in all_runs:
     comparison = data['comparable_costs'][run['id']]
     assert abs(comparison['api_equivalent_usd'] - expected_cost) < 1e-8
     assert abs(sum(comparison['releases']) - expected_cost) < 1e-8
-assert len(checksums) == 49
+assert set(checksums) == {r['source_archive']['file'] for r in all_runs} | {'results.json','EVALUATION_R5.json'}
 for n in (1, 2, 3):
-    strict=next(r for r in data['runs'] if r['id']==f'terra61-strict-xhigh-{n:02}')
+    strict=next(r for r in prior['runs'] if r['id']==f'terra61-strict-xhigh-{n:02}')
     assisted=next(r for r in data['runs'] if r['id']==f'terra61-assisted-xhigh-{n:02}')
     assert strict['independent_fresh_m1'] and not assisted['independent_fresh_m1']
     assert assisted['protocol']=='completion-assisted-handoff' and assisted['paired_strict_run']==strict['id']

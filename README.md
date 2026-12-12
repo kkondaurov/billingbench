@@ -3,7 +3,7 @@
 Can a coding agent build a B2B billing backend, then evolve it through five
 releases without losing the financial history?
 
-[Dashboard](https://kkondaurov.github.io/billingbench/) · [All runs](REPORT.md) · [Requirements and evaluator](benchmark/v1/) · [Source downloads](https://github.com/kkondaurov/billingbench/releases/tag/v1.16.0)
+[Dashboard](https://kkondaurov.github.io/billingbench/) · [All runs](REPORT.md) · [Requirements and evaluator](benchmark/v1/) · [Source downloads](https://github.com/kkondaurov/billingbench/releases/tag/v1.16.1)
 
 Five cumulative releases on an Elixir/Phoenix/PostgreSQL scaffold. Each release starts
 a fresh conversation with the agent's own submitted code and available database
@@ -11,9 +11,9 @@ checkpoint. No private test feedback is given.
 
 ## Results
 
-All 44 headline submissions use evaluator R5. The final API score counts
-complete scenarios. Full histories pair ten fresh starts with ten upgrades.
-A fresh-only result measures the ten controls, **not** migration success.
+All 37 headline runs were scored with evaluator R5 at every release.
+The final API score counts complete scenarios. Every run also includes
+ten fresh starts paired with ten upgrades.
 Times, costs and scores are means; code size is the median. Ranges are observed,
 not confidence intervals. Costs are comparable API equivalents, not bills.
 
@@ -32,17 +32,14 @@ not confidence intervals. Costs are comparable API equivalents, not bills.
 | GPT-6.2 Sol xhigh | 3 | 107.0 | 104–110 | 17.7/20 | 2h 24m | $10.65 | 14,622 | 3,906 |
 | Claude Opus 5.5 xhigh | 2 | 106.0 | 105–107 | 19.5/20 | 3h 34m | $79.88 | 21,610 | 7,756 |
 | GPT-6 Sol xhigh | 3 | 79.3 | 71–88 | 18.0/20 | 5h 21m | $46.12 | 14,282 | 7,137 |
-| Amazon Ergo 1.0 xhigh | 1 | 52.0 | single run | 8/10 fresh only | 4h 19m | $28.95 | 30,846 | 5,209 |
 | GPT-6 Luna xhigh | 3 | 40.0 | 30–47 | 5.7/20 | 7h 12m | $3.08 | 16,880 | 4,038 |
-| DeepSeek V4.1 Flash high | 3 | 40.0 | 12–58 | 4.3/10 fresh only | 3h 54m | $17.52 | 21,033 | 4,745 |
-| GPT-6.1 Terra xhigh (strict one-turn) | 3 | 1.0 | 1–1 | 0.0/10 fresh only | 0h 09m | $0.88 | 2,666 | 1,094 |
 
 ## Reading the comparison
 
-- Terra strict and completion-assisted xhigh share three starts. Assisted submissions include one generic completion request per release after an explicit early stop. Terra max ran independently without assistance. Three additional M1-only branches appear separately in the report.
-- Codex, Claude Code, OpenCode and Antigravity differ in tooling, runtime and reasoning controls. Astra 6.3 low, medium and high use the same CLI and price schedule. Model comparisons across harnesses are not controlled experiments.
+- Terra completion-assisted xhigh includes one generic completion request per release after an explicit early stop. Terra max ran independently without assistance. Three branches with assistance only at M1 share the assisted starts and appear separately in the report.
+- Codex, Claude Code and Antigravity differ in tooling, runtime and reasoning controls. Astra 6.3 low, medium and high use the same CLI and price schedule. Model comparisons across harnesses are not controlled experiments.
 - Original GPT-6 Astra and Sol and the first Opus reuse their own first release. Their totals include that work. Build times include tool waits and shared-host overlap; they exclude evaluation and quota pauses. No contention penalty is assumed.
-- Prices use archived usage, including available retries, not subscription charges. DeepSeek costs use one common Reka rate; the report also shows dated estimates. Unrecorded interrupted requests may be missing. Ergo resumed M1 once after its output cap; usage includes both attempts and 30-minute cache writes.
+- Prices use archived usage, including available retries, not subscription charges. Unrecorded interrupted requests may be missing.
 - Production LOC includes application code, database migrations and application workers, including the Python worker in Astra 6.2 #2. Tests are counted separately. Physical lines include comments and blanks.
 
 ## Verify

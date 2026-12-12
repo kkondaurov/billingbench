@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
-const runCount = 44;
+const runCount = 37;
 
 async function checkCachedVisit(browser, root) {
   const html = fs.readFileSync(path.join(root, "site/index.html"), "utf8");
@@ -107,7 +107,7 @@ async function checkCachedVisit(browser, root) {
           expected,
         runCount,
       );
-      assert.equal(await page.locator("#summary-body tr").count(), 17);
+      assert.equal(await page.locator("#summary-body tr").count(), 14);
       assert.equal(await page.locator("#code-body tr").count(), runCount);
       assert.equal(await page.locator("#timing-body tr").count(), runCount);
       assert.equal(await page.locator("#release-body tr").count(), runCount);
@@ -118,30 +118,24 @@ async function checkCachedVisit(browser, root) {
           [...row.cells].map((cell) => cell.textContent.trim())]));
       const mean = (runs, f) => (runs.reduce((sum, r) => sum + f(r), 0) / runs.length).toFixed(runs.length === 1 ? 0 : 1);
       const summaries = await table("#summary-body tr");
-      const history = (r) => r.retained_total === 10 ? "/10 fresh only" : "/20";
       for (const [id, cells] of summaries) {
         const sample = results.runs.filter((r) => r.id.startsWith(id + "-"));
         assert.equal(Number(cells[1]), sample.length);
         assert(cells[2].startsWith(mean(sample, (r) => r.passed)));
         assert(cells[2].includes(sample.length > 1 ?
           Math.min(...sample.map((r) => r.passed)) + "–" + Math.max(...sample.map((r) => r.passed)) : "single run"));
-        for (const total of new Set(sample.map((r) => r.retained_total))) {
-          const subset = sample.filter((r) => r.retained_total === total);
-          assert(cells[3].includes(mean(subset, (r) => r.retained_passed) + history(subset[0])));
-        }
+        assert(cells[3].startsWith(mean(sample, (r) => r.retained_passed) + "/20"));
       }
       const details = new Map(await table(".run-detail tbody tr"));
       const releases = new Map(await table("#release-body tr"));
       for (const run of results.runs) {
         const cells = details.get(run.id);
         assert(cells[2].startsWith(run.passed + "/123"));
-        assert.equal(cells[3], run.retained_passed + history(run));
+        assert.equal(cells[3], run.retained_passed + "/20");
         for (const stage of run.releases) {
           const text = releases.get(run.id)[stage.release];
-          assert(text.startsWith(stage.passed == null ? "Unavailable" : stage.passed + "/" + stage.total));
-          const errors = stage.cases.filter((c) => c.status === "error").length;
-          if (errors) assert(text.includes(errors + " case errors"));
-          if (stage.length_continuations) assert(text.includes("Resumed once"));
+          assert.equal(stage.evaluation_status, "completed");
+          assert.equal(text, stage.passed + "/" + stage.total);
         }
       }
       assert.equal(await page.locator("#astra-compare-body tr").count(), 6);
@@ -154,8 +148,10 @@ async function checkCachedVisit(browser, root) {
       assert.match(await page.locator("#astra-compare-body").innerText(), /0h 54m.*1h 03m.*1h 21m.*\$15\.60.*\$18\.34.*\$24\.16.*7,687.*7,928.*9,343.*1,986.*2,226.*3,083/s);
       assert(await page.locator("#astra-comparison .table-scroll")
         .evaluate((node) => node.scrollWidth <= node.clientWidth + 1));
-      assert.match(await page.locator("#usage-body tr").filter({hasText:"Ergo xhigh"}).textContent(),
-        /3,436,120.*2,185,789.*1,278,196.*\$28\.95/s);
+      assert.equal(await page.locator("#usage-body tr").count(), runCount);
+      assert.doesNotMatch(await page.locator("body").textContent(),
+        /DeepSeek|Ergo|Terra strict|strict one-turn|fresh only|Unavailable|case errors/i);
+      assert.match(await page.locator("#qualification").textContent(), /40 submissions include ten fresh starts and ten upgrades/);
       assert.doesNotMatch(await page.locator("body").textContent(), /undefined|NaN|null\//);
       assert.equal(await page.locator("#matrix-body tr").count(), 8);
       assert(
@@ -173,8 +169,6 @@ async function checkCachedVisit(browser, root) {
       await page
         .locator("#plot")
         .screenshot({ path: path.join(out, `${width}-chart.png`) });
-      for (const basis of ["dated", "common"]) {
-      await page.selectOption("#cost-basis", basis);
       for (const axis of ["time", "code", "output", "cost"]) {
         await page.selectOption("#x-axis", axis);
         await page.waitForTimeout(100);
@@ -231,9 +225,7 @@ async function checkCachedVisit(browser, root) {
               (r) => r.id === point.dataset.run,
             );
             const value = {
-              cost: document.getElementById("cost-basis").value === "common"
-                ? (window.BILLING_RESULTS.comparable_costs[run.id]?.api_equivalent_usd ?? run.usage.api_equivalent_usd)
-                : run.usage.api_equivalent_usd,
+              cost: window.BILLING_RESULTS.comparable_costs[run.id]?.api_equivalent_usd ?? run.usage.api_equivalent_usd,
               time: run.seconds / 3600,
               code: run.code.production,
               output: run.usage.output_tokens,
@@ -267,10 +259,10 @@ async function checkCachedVisit(browser, root) {
           });
           return issues;
         });
-        assert.deepEqual(labelIssues, [], `${width}px ${axis} ${basis}`);
+        assert.deepEqual(labelIssues, [], `${width}px ${axis}`);
         await page
           .locator(".chart-figure")
-          .screenshot({ path: path.join(out, `${width}-${axis}-${basis}-labeled.png`) });
+          .screenshot({ path: path.join(out, `${width}-${axis}-labeled.png`) });
         for (const mark of marks) {
           assert.equal(
             mark.shape,
@@ -287,7 +279,7 @@ async function checkCachedVisit(browser, root) {
             ),
         );
         colors.forEach((color) => assert.equal(color.size, 1));
-        assert.equal(new Set(colors.map((color) => [...color][0])).size, 13);
+        assert.equal(new Set(colors.map((color) => [...color][0])).size, 11);
         const outside = await page
           .locator("#comparison-chart text")
           .evaluateAll((nodes) => {
@@ -300,9 +292,6 @@ async function checkCachedVisit(browser, root) {
               .map((n) => n.textContent);
           });
         assert.deepEqual(outside, []);
-      }
-      const deepseekMean = page.locator("#summary-body tr").filter({ hasText: "DeepSeek V4.1 Flash" });
-      assert.match(await deepseekMean.locator("td").nth(5).innerText(), basis === "common" ? /^\$17\.52/ : /^\$6\.81/);
       }
       await page.locator(".run-detail summary").first().click();
       assert.equal(await page.locator(".run-detail[open] tbody tr").count(), 3);
@@ -322,12 +311,6 @@ async function checkCachedVisit(browser, root) {
       const opusSummary = page.locator("#summary-body tr").filter({ hasText: "Claude Opus 5.5" });
       assert.match(await opusSummary.locator("td").nth(6).innerText(), /^21,610/);
       assert.match(await opusSummary.locator("td").nth(7).innerText(), /^7,756/);
-      const deepseek = page.locator(".run-detail").filter({ hasText: "DeepSeek V4.1 Flash" });
-      await deepseek.locator("summary").click();
-      assert.equal(await deepseek.locator("tbody tr").count(), 3);
-      assert.match(await deepseek.locator("tbody tr").nth(0).innerText(), /3h 45m.*\$19\.01.*20,478.*4,745/s);
-      assert.match(await deepseek.locator("tbody tr").nth(1).innerText(), /4h 50m.*\$15\.73.*21,033.*4,743/s);
-      assert.match(await deepseek.locator("tbody tr").nth(2).innerText(), /3h 06m.*\$17\.82.*25,013.*5,553/s);
       await page.getByText("Scores at every release", { exact: true }).click();
       const point = page.locator("#comparison-chart [tabindex]").first();
       await point.focus();
@@ -344,7 +327,7 @@ async function checkCachedVisit(browser, root) {
       await page.close();
     }
     console.log(
-      `PASS: desktop/tablet/mobile, ${runCount} labeled runs, Astra comparison, paired Terra protocols, both cost bases, no overlapping labels or markers, thirteen model colors, zero-based chart axes and tooltips, run expansion, dark mode, no overflow or JS errors.`,
+      `PASS: desktop/tablet/mobile, ${runCount} labeled runs, Astra comparison, complete R5 coverage, no overlapping labels or markers, eleven model colors, zero-based chart axes and tooltips, run expansion, dark mode, no overflow or JS errors.`,
     );
     fs.writeFileSync(path.join(out, "../site-check.json"), JSON.stringify({
       passed: true,

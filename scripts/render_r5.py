@@ -12,8 +12,7 @@ def time(seconds):
 
 def name(run):
     model = {'claude-opus-5-5':'Claude Opus 5.5', 'gemini-4-neon-xhigh':'Gemini 4 Neon',
-             'gemini-4-carbon-high':'Gemini 4 Carbon', 'amazon/ergo-1.0':'Amazon Ergo 1.0',
-             'deepseek/deepseek-v4.1-flash-1017':'DeepSeek V4.1 Flash'}.get(run['model'])
+             'gemini-4-carbon-high':'Gemini 4 Carbon'}.get(run['model'])
     if model is None:
         _, version, family = run['model'].split('-')
         model = f'GPT-{version} {family.title()}'
@@ -22,13 +21,9 @@ def name(run):
 
 
 def histories(rows):
-    cells = []
-    for total in (20, 10):
-        scores = [r['retained_passed'] for r in rows if r['retained_total'] == total]
-        if scores:
-            result = f'{mean(scores):.1f}' if len(scores) > 1 else str(scores[0])
-            cells.append(f'{result}/{total}' + (' fresh only' if total == 10 else ''))
-    return '; '.join(cells)
+    assert all(r['retained_total'] == 20 for r in rows)
+    scores = [r['retained_passed'] for r in rows]
+    return f'{mean(scores):.1f}/20' if len(rows) > 1 else f'{scores[0]}/20'
 
 
 def main():
@@ -64,9 +59,9 @@ checkpoint. No private test feedback is given.
 
 ## Results
 
-All {len(data['runs'])} headline submissions use evaluator R5. The final API score counts
-complete scenarios. Full histories pair ten fresh starts with ten upgrades.
-A fresh-only result measures the ten controls, **not** migration success.
+All {len(data['runs'])} headline runs were scored with evaluator R5 at every release.
+The final API score counts complete scenarios. Every run also includes
+ten fresh starts paired with ten upgrades.
 Times, costs and scores are means; code size is the median. Ranges are observed,
 not confidence intervals. Costs are comparable API equivalents, not bills.
 
@@ -75,10 +70,10 @@ not confidence intervals. Costs are comparable API equivalents, not bills.
     notes = """
 ## Reading the comparison
 
-- Terra strict and completion-assisted xhigh share three starts. Assisted submissions include one generic completion request per release after an explicit early stop. Terra max ran independently without assistance. Three additional M1-only branches appear separately in the report.
-- Codex, Claude Code, OpenCode and Antigravity differ in tooling, runtime and reasoning controls. Astra 6.3 low, medium and high use the same CLI and price schedule. Model comparisons across harnesses are not controlled experiments.
+- Terra completion-assisted xhigh includes one generic completion request per release after an explicit early stop. Terra max ran independently without assistance. Three branches with assistance only at M1 share the assisted starts and appear separately in the report.
+- Codex, Claude Code and Antigravity differ in tooling, runtime and reasoning controls. Astra 6.3 low, medium and high use the same CLI and price schedule. Model comparisons across harnesses are not controlled experiments.
 - Original GPT-6 Astra and Sol and the first Opus reuse their own first release. Their totals include that work. Build times include tool waits and shared-host overlap; they exclude evaluation and quota pauses. No contention penalty is assumed.
-- Prices use archived usage, including available retries, not subscription charges. DeepSeek costs use one common Reka rate; the report also shows dated estimates. Unrecorded interrupted requests may be missing. Ergo resumed M1 once after its output cap; usage includes both attempts and 30-minute cache writes.
+- Prices use archived usage, including available retries, not subscription charges. Unrecorded interrupted requests may be missing.
 - Production LOC includes application code, database migrations and application workers, including the Python worker in Astra 6.2 #2. Tests are counted separately. Physical lines include comments and blanks.
 """
     verify = """
@@ -97,8 +92,7 @@ PYTHONPATH=benchmark/v1/evaluation/0.5 python3 -B -m unittest discover -s tests/
 
 {q['jobs']} unique scoring jobs, {q['scenario_outcomes']:,} outcomes, {q['execution_failures']} incomplete jobs.
 {q['full_history_suites']} full history suites. Every final submission ran all 123 API cases.
-{len(q['unavailable_api'])} earlier snapshots were unavailable (marked **n/a**); they contribute no scores.
-{q['evaluator_exceptions']} case errors are nonpasses, included in the applicable denominators.
+Only runs with verified source and R5 results for all five releases and both sides of every history pair are included.
 Shared snapshots are counted once. All code, timing and token counts describe the original
 submissions, not a new generation of model responses.
 
@@ -108,13 +102,13 @@ Four ID-sensitive cases must pass all eight trials. One failed prerequisite can 
 several workflows. These scores are not counts of independent bugs.
 """]
     for title, section in [('Headline runs', 'runs'), ('Terra: assistance at M1 only', 'supplementary_runs')]:
-        details += [f'## {title}', '', '| Run | M1 /34 | M2 /51 | M3 /71 | M4 /87 | M5 /123 | /121 | Histories | Time | Dated | Comparable | Prod LOC | Test LOC | Input tokens | Output tokens |',
-                    '|---|' + '---:|' * 14]
+        details += [f'## {title}', '', '| Run | M1 /34 | M2 /51 | M3 /71 | M4 /87 | M5 /123 | /121 | Histories | Time | API cost | Prod LOC | Test LOC | Input tokens | Output tokens |',
+                    '|---|' + '---:|' * 13]
         for r in data[section]:
-            grades = ' | '.join(str(s['passed']) if s['passed'] is not None else 'n/a' for s in r['releases'])
+            grades = ' | '.join(str(s['passed']) for s in r['releases'])
             u = r['usage']
             details.append(f'| {name(r)} #{r["sample"]} | {grades} | {r["uncontested_passed"]} | {histories([r])} | '
-                           f'{time(r["seconds"])} | ${u["api_equivalent_usd"]:.2f} | ${cost(r):.2f} | '
+                           f'{time(r["seconds"])} | ${cost(r):.2f} | '
                            f'{r["code"]["production"]:,} | {r["code"]["test"]:,} | {u["input_tokens"]:,} | {u["output_tokens"]:,} |')
         details.append('')
     details += ['## Terra: paired delivery and completion', '',

@@ -9,9 +9,9 @@
     />
     <meta name="color-scheme" content="light dark" />
     <title>Billing Bench v1 | Results</title>
-    <link rel="stylesheet" href="style.css?v=4c765a7f74e2" />
-    <script src="data.js?v=d1b7d846bafe" defer></script>
-    <script src="report.js?v=2b9a2403d37e" defer></script>
+    <link rel="stylesheet" href="style.css?v=920abbed5a38" />
+    <script src="data.js?v=d94df3fe8a6a" defer></script>
+    <script src="report.js?v=700302ad5319" defer></script>
   </head>
   <body>
     <header class="topbar">
@@ -19,7 +19,7 @@
       <nav aria-label="Report">
         <a href="#results">Results</a><a href="#findings">Findings</a
         ><a href="#code">Code</a><a href="#method">Method</a
-        ><a href="https://github.com/kkondaurov/billingbench/tree/v1.16.0"
+        ><a href="https://github.com/kkondaurov/billingbench/tree/v1.16.1"
           >GitHub</a
         >
       </nav>
@@ -83,12 +83,6 @@
               <option value="output">Output tokens</option>
             </select></label
           >
-          <label class="select-label">Cost basis
-            <select id="cost-basis">
-              <option value="common">Common rates</option>
-              <option value="dated">Run-start rates</option>
-            </select>
-          </label>
           </div>
         </div>
         <figure class="chart-figure">
@@ -101,13 +95,13 @@
             <div class="tooltip" id="tooltip" role="status" hidden></div>
           </div>
           <figcaption>
-            <span>Each labeled point is one run.</span>
+            <span>Each point is one run scored with evaluator R5 across all five releases and 20 history tests.</span>
           </figcaption>
         </figure>
         <div class="table-scroll">
           <table class="summary-table">
             <caption>
-              Final release, audited evaluator. Model-level scores, time and
+              Final release, evaluator R5. Model-level scores, time and
               cost are means; code size is the median. Smaller figures show
               observed minimum–maximum, not confidence intervals.
             </caption>
@@ -116,7 +110,7 @@
                 <th scope="col">Model / effort</th>
                 <th scope="col">Runs</th>
                 <th scope="col">API cases <small>of 123</small></th>
-                <th scope="col">Histories <small>passed / tested</small></th>
+                <th scope="col">Histories <small>of 20</small></th>
                 <th scope="col">Time</th>
                 <th scope="col">API cost</th>
                 <th scope="col">Prod LOC</th>
@@ -126,10 +120,9 @@
             <tbody id="summary-body"></tbody>
           </table>
         </div>
-        <p class="note" id="cost-note"></p>
         <p class="note">
           API scores count complete passing scenarios, including interface and
-          accounting checks. Full history suites pair ten fresh starts with ten upgrades. Fresh-only scores do not measure migrations.
+          accounting checks. Each history suite pairs ten fresh starts with ten upgrades.
           Costs are standard API equivalents, not subscription charges.
           <a href="#method">Definitions and sources</a>.
         </p>
@@ -140,9 +133,8 @@
             request after explicitly admitting unfinished work. No private test
             feedback was supplied. Each following release began fresh from the
             latest assisted source and development database, even after a score
-            regression. Initial scores below use that recovered prefix, not the
-            unrelated later snapshots from the strict cohort. Assisted totals
-            include both columns of time and cost.</p>
+            regression. The initial and assisted results for each release use the
+            same starting code. Totals include both turns.</p>
           <div class="table-scroll"><table>
             <caption>Paired before/after results. Gains/losses count scenario passes, not independent defects.</caption>
             <thead><tr><th>Run</th><th>Release</th><th>Initial</th><th>Assisted</th><th>Initial time</th><th>Extra time</th><th>Initial cost</th><th>Extra cost</th><th>Pass gains / losses</th></tr></thead>
@@ -164,7 +156,7 @@
         <details class="disclosure">
           <summary>Scores at every release</summary>
           <div class="table-scroll"><table>
-            <caption>Unavailable means the source snapshot could not be verified and no score was assigned. The last column removes the same two disputed checks from every final score.</caption>
+            <caption>Each column shows the cumulative API score for that release. The last column removes the same two disputed checks from every final score.</caption>
             <thead><tr><th>Run</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th><th>R5</th><th>R5, undisputed</th></tr></thead>
             <tbody id="release-body"></tbody>
           </table></div>
@@ -292,8 +284,6 @@
             Astra 6.2 and 6.3: $8 / $0.40 / $40 at Standard rates.
             Above 272,000 input tokens, rates are $16 / $0.80 / $60.
             None of the Astra 6.2 or 6.3 runs recorded a request above that threshold.
-            Ergo: $1 / $0.03 / $3, plus $1.25 per million 30-minute cache writes,
-            using <a href="https://aws.amazon.com/products/ergo/pricing/">Bedrock Global rates</a>.
             Carbon: $2 / $0.10 / $10, using
             <a href="https://cloud.google.com/model-garden/pricing">Google's global introductory rates</a>
             through 30 November 2026. Neon: $3 / $0.15 / $15, from
@@ -321,21 +311,6 @@
             to actual request input, not accumulated input across requests.
             Archived usage is not a native bill and can omit interrupted
             requests without usage records.</p>
-          <p class="note">
-            DeepSeek run-start quotes changed on 23 October. The table preserves
-            each SDK estimate and reprices every token mix at the same quote,
-            last verified 24 October at 01:14 UTC: $0.08 uncached input / $0.08
-            cached input / $0.80 output per million tokens, including reasoning.
-            Pricing changed during run #2; its exact billed cost cannot be
-            reconstructed without provider receipts. SDK estimates are not
-            native bills, and interrupted-request usage may be missing.
-            <a href="https://openrouter.ai/api/v1/models/deepseek/deepseek-v4.1-flash-1017/endpoints">OpenRouter endpoint metadata</a>.
-          </p>
-          <div class="table-scroll"><table>
-            <caption>Dated run-start rates versus one common quote. Rates are USD per million uncached / cached / output tokens.</caption>
-            <thead><tr><th>Run</th><th>Run-start rates</th><th>Dated SDK estimate</th><th>Common-rate cost</th></tr></thead>
-            <tbody id="deepseek-cost-body"></tbody>
-          </table></div>
         </details>
       </section>
 
@@ -427,9 +402,7 @@
             <dt>Run protocol</dt>
             <dd>
               Codex CLI for Astra, Sol, Terra and Luna; Claude Code for Opus;
-              Antigravity CLI 1.5.12 for Gemini 4 Neon and Gemini 4 Carbon;
-              OpenCode 1.18.31 through OpenRouter pinned to Bedrock Global for Ergo;
-              OpenCode 1.18.31 with OpenRouter's Reka provider for DeepSeek. A new
+              Antigravity CLI 1.5.12 for Gemini 4 Neon and Gemini 4 Carbon. A new
               conversation and runtime per release; no subagents or evaluator feedback. Agents
               could test and revise freely. Runtime: 2 CPUs and 4 GiB RAM per
               candidate, with PostgreSQL and Elixir/Phoenix.
@@ -443,23 +416,10 @@
             </dd>
           </div>
           <div>
-            <dt>DeepSeek environment</dt>
-            <dd>
-              Exact model deepseek/deepseek-v4.1-flash-1017, Reka only with no
-              fallback; high reasoning requested and a 262,144-token response cap.
-              Quantization and native reasoning-budget equivalence are unknown.
-              The original QEMU image was no longer available: DeepSeek uses a
-              qualified VZ/aarch64 image with Elixir 1.20.2, OTP 29.0.4 and
-              PostgreSQL 17.11. Scaffold, evaluator and per-candidate resources
-              are unchanged, but runtime and harness differences are not isolated.
-            </dd>
-          </div>
-          <div>
             <dt>Terra protocols</dt>
-            <dd>Three independent xhigh starts, each followed through three separate
-              branches: strict one-turn deliveries; M1-only assistance; and
-              completion assistance at every release. The latter two are paired
-              follow-ups, not independent samples. One generic same-session
+            <dd>Each of three xhigh starts produced two assisted branches:
+              assistance only at M1 and assistance at every release. They are
+              paired follow-ups, not independent samples. One generic same-session
               request followed each explicitly incomplete delivery, on an
               isolated source/database/runtime copy, with no private feedback.
               The latest submission always carried forward, not the best score.
@@ -490,26 +450,20 @@
             <dd>
               Each pair runs the same business sequence twice: once on the final
               code, once carrying an earlier database through an upgrade. Setup
-              failures count as failures. Without verified earlier source, only
-              the ten fresh controls are reported. They are never extrapolated
-              to a score out of 20.
+              failures count as failures. All runs include all ten pairs.
             </dd>
           </div>
           <div>
             <dt>Samples</dt>
             <dd>
               Three runs each of Astra 6.3 low, medium and high, Astra 6.2 low, Astra low, Sol 6.2 xhigh, Sol 6.1 xhigh, Sol 6 xhigh and
-              Luna 6 xhigh; two Opus 5.5 xhigh and three DeepSeek V4.1 Flash high.
-              Terra adds three strict xhigh, three paired completion-assisted
-              xhigh and three independent max result rows. Gemini 4 Neon xhigh,
-              Gemini 4 Carbon high, and Amazon Ergo 1.0 xhigh contribute one run
-              each, for 44 headline rows. Ergo resumed the same M1 session once
-              after reaching the 131,072-token output cap. Its time and cost
-              include both attempts; only the resumed submission was scored.
-              Three M1-only intermediate branches remain in details.
+              Luna 6 xhigh; two Opus 5.5 xhigh; and one each for Gemini 4 Neon xhigh
+              and Gemini 4 Carbon high. Terra adds three completion-assisted xhigh
+              and three independent max runs, for 37 headline runs in total.
+              Three Terra branches with assistance only at M1 appear separately.
               Astra, Sol 6 and Opus #1 reuse their
               own unchanged first release, then rebuild releases 2–5 with fresh
-              conversations. Astra 6.2, Astra 6.3, Luna, Sol 6.1, Sol 6.2, Opus #2, DeepSeek and Terra start from
+              conversations. Astra 6.2, Astra 6.3, Luna, Sol 6.1, Sol 6.2, Opus #2, both Gemini models and Terra start from
               the scaffold. Terra effort groups differ in date and delivery protocol;
               their comparison is not a controlled effort-only experiment.
               Astra 6.2 #2 runs its billing logic in Python behind the Elixir API;
@@ -529,11 +483,8 @@
               implementation, 42h 45m of quota waits and 47h 33m from first launch
               to final delivery. Interrupted releases resumed their existing
               session and runtime; each new release began fresh.
-              DeepSeek #1 includes a 30-second same-release transport backoff.
-              Run #3's first release and part of its second overlapped run #2
-              and its scoring. No measured contention penalty or provider
-              thinking-time split is available; no guessed adjustment is applied.
-              Terra's parallel branches also shared the host. Assisted totals
+              Parallel runs shared the host. No contention adjustment is applied.
+              Terra assisted totals
               sum initial delivery plus one completion nudge at each release;
               discarded alternative branches and evaluator time are excluded.
               Max totals include all five ordinary model turns and exclude the
@@ -544,7 +495,7 @@
           <div>
             <dt>Version</dt>
             <dd>
-              Billing Bench v1.16.0. All scores use evaluator revision R5
+              Billing Bench v1.16.1. All scores use evaluator revision R5
               on the same five-release requirements. Continuous-session
               experiments are excluded.
             </dd>
@@ -594,7 +545,7 @@
             checkpoint was available. Opus #1's imported first release had no
             database checkpoint, so its second release began with a fresh
             development database. The separate retained-history tests still
-            exercise real database upgrades wherever the full source chain is available.</p>
+            exercise real database upgrades for every run.</p>
         </details>
         <details class="disclosure">
           <summary>How we checked the tests</summary>
@@ -609,16 +560,16 @@
           <p>
             <a href="EVALUATION_R5.json" download>Scoring receipts</a>
             · <a href="RELEASE_SHA256.json" download>Download checksums</a>
-            · <a href="https://github.com/kkondaurov/billingbench/blob/v1.16.0/benchmark/v1/AUDIT_R5.md">Evaluator audit</a>
+            · <a href="https://github.com/kkondaurov/billingbench/blob/v1.16.1/benchmark/v1/AUDIT_R5.md">Evaluator audit</a>
           </p>
           <p>
             <a
-              href="https://github.com/kkondaurov/billingbench/tree/v1.16.0/benchmark/v1"
+              href="https://github.com/kkondaurov/billingbench/tree/v1.16.1/benchmark/v1"
               >Requirements and test suite</a
             >
             ·
             <a
-              href="https://github.com/kkondaurov/billingbench/releases/tag/v1.16.0"
+              href="https://github.com/kkondaurov/billingbench/releases/tag/v1.16.1"
               >Download the applications</a
             >
             ·
@@ -631,7 +582,7 @@
       </section>
     </main>
     <footer>
-      <span>Billing Bench v1.16.0 · December 2026</span
+      <span>Billing Bench v1.16.1 · December 2026</span
       ><a href="https://github.com/kkondaurov/billingbench">Source and data</a>
     </footer>
   </body>

@@ -15,7 +15,7 @@ sys.path[:0] = [str(PACKAGE), str(PACKAGE / 'evaluation/0.5')]
 from billing_eval.selection import SELECTED
 from session_protocol import file_hashes
 
-VERSION = '1.16.0'
+VERSION = '1.16.1'
 PRIOR = ROOT / 'site/archive/v1.15.0'
 
 
@@ -40,6 +40,30 @@ def inventory(data):
             if s.get('initial_evaluation_lane'):
                 jobs.add((s['initial_evaluation_lane'], 'api', s['release']))
     return jobs
+
+
+def select_complete(data, missing):
+    """Keep whole trajectories, never individual scores or fresh-only controls."""
+    for section in ('runs', 'supplementary_runs'):
+        data[section] = [
+            r for r in data[section]
+            if all(f"{s.get('evaluation_lane', r['id'])}/{s['release']}" not in missing
+                   for s in r['releases'])
+        ]
+    selected = data['runs'] + data['supplementary_runs']
+    ids = {r['id'] for r in selected}
+    models = {r['model'] for r in selected}
+    data['comparable_costs'] = {k:v for k,v in data['comparable_costs'].items() if k in ids}
+    pricing = data['pricing']
+    pricing['rates'] = {k:v for k,v in pricing['rates'].items() if k in models}
+    if 'deepseek/deepseek-v4.1-flash-1017' not in models:
+        pricing.pop('deepseek_comparison', None)
+        pricing.pop('deepseek_verified_on', None)
+        pricing['sources'] = [s for s in pricing['sources'] if '/deepseek/' not in s]
+        pricing['terra_comparison']['scope'] = (
+            'All Terra max and xhigh request mixes repriced at one Standard quote. Dated Terra quotes are identical.')
+    if 'amazon/ergo-1.0' not in models:
+        pricing.pop('ergo', None)
 
 
 def load_job(root, lane, kind, m, mode, inputs):
@@ -116,18 +140,18 @@ def update_run(run, jobs, disputed):
         m = stage['release']
         stage.pop('changes', None)
         stage.pop('previous_counts', None)
-        job, cases = jobs.get((stage.get('evaluation_lane',lane),'api',m), ({},[]))
-        stage.update(cases=cases, passed=job['counts'].get('passed',0) if job else None,
-                     summary_sha256=job.get('summary_sha256'), repeatability=job.get('repeatability',{}),
-                     evaluation_status='completed' if job else 'source_unavailable')
+        job, cases = jobs[stage.get('evaluation_lane',lane),'api',m]
+        stage.update(cases=cases, passed=job['counts'].get('passed',0),
+                     summary_sha256=job['summary_sha256'], repeatability=job['repeatability'],
+                     evaluation_status='completed')
         if stage.get('initial_evaluation_lane'):
-            initial, before = jobs.get((stage['initial_evaluation_lane'],'api',m), ({},[]))
-            stage.update(initial_cases=before, initial_summary_sha256=initial.get('summary_sha256'),
-                         initial_passed=initial['counts'].get('passed',0) if initial else None)
+            initial, before = jobs[stage['initial_evaluation_lane'],'api',m]
+            stage.update(initial_cases=before, initial_summary_sha256=initial['summary_sha256'],
+                         initial_passed=initial['counts'].get('passed',0))
             changed = lambda a,b: sorted({c['key'] for c in a if c['status']=='passed'} -
                                          {c['key'] for c in b if c['status']=='passed'})
-            stage['gained_cases'] = changed(cases,before) if initial and job else None
-            stage['lost_cases'] = changed(before,cases) if initial and job else None
+            stage['gained_cases'] = changed(cases,before)
+            stage['lost_cases'] = changed(before,cases)
     final = run['releases'][-1]
     history, retained = jobs[lane,'retained',5]
     assert len(final['cases']) == 123 and final['passed'] is not None
@@ -197,11 +221,10 @@ def main():
         if shared in staged and shared not in inputs:
             assert staged[shared]['files'] == r['releases'][0]['snapshot_files']
             inputs[shared] = canonical(staged[shared]['files'])
-    for lane,kind,m in sorted(plan):
-        if f'{lane}/{m}' in missing:
-            continue
-        mode = 'fresh' if kind=='retained' and any(f'{lane}/{i}' in missing for i in range(1,5)) else 'full'
-        jobs[lane,kind,m] = load_job(root,lane,kind,m,mode,inputs)
+    select_complete(data, set(missing))
+    # Rebuild dependencies after filtering: assisted M1 still needs its initial delivery.
+    for lane,kind,m in sorted(inventory(data)):
+        jobs[lane,kind,m] = load_job(root,lane,kind,m,'full',inputs)
     receipts = [j for j,_ in jobs.values()]
     data.pop('incremental_publication', None)
     data.update(version=VERSION, date='2026-12-12', evaluator='R5',
@@ -209,7 +232,7 @@ def main():
                     evaluator_exceptions=sum(len(j['errors']) for j in receipts),
                     scenario_outcomes=sum(len(rows) for _,rows in jobs.values()),
                     full_history_suites=sum(j['kind']=='retained' and j['mode']=='full' for j in receipts),
-                    unavailable_api=missing))
+                    unavailable_api=[]))
     for r in data['runs'] + data['supplementary_runs']:
         update_run(r,jobs,data['disputed_cases'])
     write(site/'results.json',data)

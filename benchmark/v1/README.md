@@ -1,8 +1,9 @@
-# Billing Bench v1.16.0
+# Billing Bench v1.16.1
 
 Five cumulative releases of an API-only B2B billing application. Agents choose
 their own architecture on a minimal Elixir/Phoenix/PostgreSQL scaffold.
-This publication uses fresh conversations per release and the audited [R5 evaluator](AUDIT_R5.md).
+This publication uses fresh conversations per release and the audited [R5 evaluator](AUDIT_R5.md)
+frozen in v1.16.0. Only runs scored at all five releases and on all 20 history tests are included.
 
 ## Contents
 
@@ -37,8 +38,7 @@ The reported Astra/Sol 6 and first Opus trajectories reuse their own unchanged R
 implement R2-R5 under the handoff protocol. Luna and Sol 6.1 start all five releases from
 scratch. Opus's imported R1 lacked a development-database checkpoint, so R2
 started with a fresh development database. The separately scored retained-history
-suites exercise real upgrades where earlier source is available. If an earlier
-snapshot is unavailable, the ten fresh controls are reported separately.
+suites exercise real upgrades from verified earlier submissions.
 
 Sol 6.1 uses Codex CLI 0.159.0, compared with 0.155.1 for the older OpenAI runs.
 Its first 0.155.1 setup attempts rejected the model before implementation and
